@@ -85,6 +85,18 @@ class HookEntry : XposedModule() {
             Handler(thread.looper)
         }
 
+        private val ACTIVITY_SERVICE_CLASS_NAMES = listOf(
+            "com.android.server.wm.ActivityTaskManagerService",
+            "com.android.server.am.ActivityManagerService"
+        )
+
+        private val ACTIVITY_START_METHODS = setOf(
+            "startActivity",
+            "startActivityAsUser",
+            "startActivityAsCaller",
+            "startActivities"
+        )
+
         private val SERVICE_CLASS_NAMES = listOf(
             "com.android.server.clipboard.ClipboardService",
             "com.android.server.ClipboardService",
@@ -159,6 +171,7 @@ class HookEntry : XposedModule() {
             hookServiceManagerAddService(classLoader)
             hookSystemServicePublish(classLoader)
             hookKnownServiceClasses(classLoader)
+            hookActivityStarts(classLoader)
             scheduleContextRetries(classLoader)
         } catch (t: Throwable) {
             logE("Safe isolation: error in hookSystemServer: ${t.message}")
@@ -440,6 +453,123 @@ class HookEntry : XposedModule() {
 
         return newArgs
     }
+
+    // region Shared links (ACTION_SEND / ACTION_CHOOSER)
+
+    private fun hookActivityStarts(classLoader: ClassLoader) {
+        for (className in ACTIVITY_SERVICE_CLASS_NAMES) {
+            // Since Android 10, activity starts go through ActivityTaskManagerService; on 9 through ActivityManagerService.
+            if (className.endsWith(".ActivityManagerService") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) continue
+            val clazz = findClass(className, classLoader) ?: continue
+            try {
+                for (method in clazz.declaredMethods) {
+                    if (method.name !in ACTIVITY_START_METHODS || Modifier.isAbstract(method.modifiers)) continue
+                    val takesIntent = method.parameterTypes.any {
+                        it == Intent::class.java || it == Array<Intent>::class.java
+                    }
+                    if (takesIntent && hookedMethods.add(method)) {
+                        if (hookExecutable(method, shareHooker)) {
+                            logI("Hooked activity start: ${clazz.simpleName}.${method.name}")
+                        } else {
+                            hookedMethods.remove(method)
+                        }
+                    }
+                }
+            } catch (t: Throwable) {
+                logE("Failed to hook activity starts on $className: ${t.message}")
+            }
+        }
+    }
+
+    private val shareHooker = XposedInterface.Hooker { chain ->
+        try {
+            if (config.cleanSharedLinks) handleActivityStart(chain.args)
+        } catch (t: Throwable) {
+            logE("Error while cleaning shared link: ${t.message}")
+        }
+        chain.proceed()
+    }
+
+    private fun handleActivityStart(args: List<Any?>) {
+        val intents = ArrayList<Intent>(1)
+        for (arg in args) {
+            when (arg) {
+                is Intent -> intents.add(arg)
+                is Array<*> -> arg.filterIsInstanceTo<Intent, ArrayList<Intent>>(intents)
+            }
+        }
+        if (intents.none { it.action == Intent.ACTION_SEND || it.action == Intent.ACTION_CHOOSER }) return
+
+        val callingPackage = args.firstOrNull { it is String } as? String ?: ""
+        if (!config.shouldClean(callingPackage)) return
+
+        val cache = HashMap<String, String>()
+        var changed = false
+        for (intent in intents) {
+            if (cleanShareIntent(intent, cache, nested = false)) changed = true
+        }
+        if (changed) logI("Cleaned shared link from: ${callingPackage.ifEmpty { "unknown" }}")
+    }
+
+    /** Cleans the shared text of [intent] in place. Returns true if anything changed. */
+    private fun cleanShareIntent(intent: Intent, cache: MutableMap<String, String>, nested: Boolean): Boolean {
+        var changed = false
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                if (!text.isNullOrEmpty()) {
+                    val cleaned = cleanShareText(text, cache)
+                    if (cleaned != text) {
+                        intent.putExtra(Intent.EXTRA_TEXT, cleaned)
+                        changed = true
+                    }
+                }
+            }
+            Intent.ACTION_CHOOSER -> if (!nested) {
+                @Suppress("DEPRECATION")
+                val target = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (target != null && cleanShareIntent(target, cache, nested = true)) {
+                    intent.putExtra(Intent.EXTRA_INTENT, target)
+                    changed = true
+                }
+            }
+            else -> return false
+        }
+        // Since Android 10 the sender's EXTRA_TEXT is also copied into the intent's ClipData.
+        intent.clipData?.let { clip ->
+            cleanShareClip(clip, cache)?.let {
+                intent.clipData = it
+                changed = true
+            }
+        }
+        return changed
+    }
+
+    private fun cleanShareClip(clip: ClipData, cache: MutableMap<String, String>): ClipData? {
+        if (clip.itemCount <= 0) return null
+        var changed = false
+        val items = ArrayList<ClipData.Item>(clip.itemCount)
+        for (i in 0 until clip.itemCount) {
+            val item = clip.getItemAt(i)
+            val text = item.text?.toString()
+            val cleaned = if (text.isNullOrEmpty()) text else cleanShareText(text, cache)
+            if (cleaned != text) {
+                changed = true
+                items.add(ClipData.Item(cleaned, item.htmlText, item.intent, item.uri))
+            } else {
+                items.add(item)
+            }
+        }
+        if (!changed) return null
+        val result = ClipData(clip.description, items[0])
+        for (i in 1 until items.size) result.addItem(items[i])
+        return result
+    }
+
+    private fun cleanShareText(text: String, cache: MutableMap<String, String>): String =
+        cache.getOrPut(text) { UrlCleaner.clean(text) ?: text }
+
+    // endregion
 
     private fun dispatchRestoreNotification(thisObject: Any?, originalText: String, callingPackage: String) {
         val token = Binder.clearCallingIdentity()

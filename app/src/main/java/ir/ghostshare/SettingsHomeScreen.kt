@@ -216,6 +216,14 @@ fun SettingsHomeScreen(
             )
 
             SectionTitle(stringResource(R.string.title_section_links))
+            SwitchCard(
+                icon = R.drawable.ic_open_in_new,
+                title = stringResource(R.string.title_clean_shared_links),
+                description = stringResource(R.string.desc_clean_shared_links),
+                checked = config.cleanSharedLinks,
+                onCheckedChange = { on -> update { it.copy(cleanSharedLinks = on) } }
+            )
+            Spacer(Modifier.height(12.dp))
             ActionCard(
                 icon = R.drawable.ic_link,
                 title = stringResource(R.string.title_redirect),

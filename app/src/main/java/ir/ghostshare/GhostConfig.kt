@@ -14,7 +14,8 @@ data class GhostConfig(
     val removedParameters: Set<String> = emptySet(),
     val exceptionDomains: Set<String> = emptySet(),
     val siteRules: Map<String, SiteRule> = DefaultSiteRules.ALL,
-    val redirectRules: Set<String> = DefaultRedirectRules.SET
+    val redirectRules: Set<String> = DefaultRedirectRules.SET,
+    val cleanSharedLinks: Boolean = false
 ) {
 
     fun effectiveParameters(): Set<String> {
@@ -75,7 +76,8 @@ data class GhostConfig(
         "rp=${joinList(removedParameters)}",
         "ed=${joinList(exceptionDomains)}",
         "sr=${joinSiteRules(siteRules)}",
-        "rr=${joinRedirectRules(redirectRules)}"
+        "rr=${joinRedirectRules(redirectRules)}",
+        "cs=${flag(cleanSharedLinks)}"
     ).joinToString(";")
 
     companion object {
@@ -99,7 +101,8 @@ data class GhostConfig(
             Constants.PREF_EXCEPTION_DOMAINS,
             Constants.PREF_USER_EXCEPTIONS,
             Constants.PREF_SITE_RULES,
-            Constants.PREF_REDIRECT_RULES
+            Constants.PREF_REDIRECT_RULES,
+            Constants.PREF_CLEAN_SHARED_LINKS
         )
 
         private fun flag(value: Boolean) = if (value) "1" else "0"
@@ -201,7 +204,8 @@ data class GhostConfig(
                 removedParameters = parseParameters(map["rp"]),
                 exceptionDomains = parseDomains(map["ed"]),
                 siteRules = parseSiteRules(map["sr"]),
-                redirectRules = if (map.containsKey("rr")) parseRedirectRules(map["rr"]) else DefaultRedirectRules.SET
+                redirectRules = if (map.containsKey("rr")) parseRedirectRules(map["rr"]) else DefaultRedirectRules.SET,
+                cleanSharedLinks = map["cs"] == "1"
             )
         }
 
@@ -231,7 +235,8 @@ data class GhostConfig(
                     parseRedirectRules(prefs.getString(Constants.PREF_REDIRECT_RULES, ""))
                 } else {
                     DefaultRedirectRules.SET
-                }
+                },
+                cleanSharedLinks = prefs.getBoolean(Constants.PREF_CLEAN_SHARED_LINKS, false)
             )
         }
 
@@ -262,7 +267,8 @@ data class GhostConfig(
                     parseRedirectRules(strings[Constants.PREF_REDIRECT_RULES])
                 } else {
                     DefaultRedirectRules.SET
-                }
+                },
+                cleanSharedLinks = booleans[Constants.PREF_CLEAN_SHARED_LINKS] ?: false
             )
         }
     }

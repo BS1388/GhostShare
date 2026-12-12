@@ -69,6 +69,8 @@
     <string name="title_section_links">لینک‌ها</string>
     <string name="title_redirect">باز کردن لینک‌های ریدایرکت</string>
     <string name="desc_redirect">لینک‌های واسطه مثل l.facebook.com یا google.com/url را با آدرس واقعی مقصد جایگزین می‌کند.</string>
+    <string name="title_clean_shared_links">پاک‌سازی لینک‌های اشتراک‌گذاری‌شده</string>
+    <string name="desc_clean_shared_links">وقتی از دکمه‌ی اشتراک‌گذاری یک برنامه استفاده می‌کنید، لینک‌ها را هم پیش از رسیدن به برنامه‌ی مقصد پاک‌سازی می‌کند. همان قوانین و تنظیمات هر برنامه که برای لینک‌های کپی‌شده اعمال می‌شود.</string>
     <string name="title_section_data">پارامترها و استثناها</string>
     <string name="title_my_parameters">پارامترهای من</string>
     <string name="desc_my_parameters">پارامترهای رهگیری پاک‌شونده را ببینید، اضافه یا حذف کنید</string>

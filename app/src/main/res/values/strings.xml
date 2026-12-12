@@ -69,6 +69,8 @@
     <string name="title_section_links">Links</string>
     <string name="title_redirect">Resolve redirect links</string>
     <string name="desc_redirect">Replaces wrapper links such as l.facebook.com or google.com/url with the real destination.</string>
+    <string name="title_clean_shared_links">Clean shared links</string>
+    <string name="desc_clean_shared_links">Also cleans links when you use an app\'s Share button, before the receiving app gets them. Uses the same rules and per-app settings as copied links.</string>
     <string name="title_section_data">Parameters &amp; exceptions</string>
     <string name="title_my_parameters">My Parameters</string>
     <string name="desc_my_parameters">View, add or remove the tracking parameters that get cleaned</string>
