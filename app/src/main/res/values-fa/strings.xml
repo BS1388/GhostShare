@@ -192,6 +192,10 @@
     <string name="msg_test_excluded">این وب‌سایت در فهرست استثناهاست و لینک بدون تغییر می‌ماند</string>
     <string name="msg_test_nothing">چیزی برای حذف نیست: این لینک پارامتر رهگیری ندارد</string>
     <string name="label_redirect_replaced">لینک ریدایرکت با آدرس واقعی مقصد جایگزین شد</string>
+    <string name="label_short_link_resolved">لینک کوتاه اشتراک‌گذاری به لینک واقعی پست تبدیل شد</string>
+    <string name="msg_test_resolving">در حال باز کردن لینک کوتاه…</string>
+    <string name="msg_test_resolve_failed">لینک کوتاه باز نشد (اتصال برقرار نیست، یا لینک نامعتبر یا منقضی است).</string>
+    <string name="msg_test_short_link_off">این یک لینک کوتاه اشتراک‌گذاری است. برای پاک‌سازی آن، گزینه‌ی «باز کردن لینک‌های کوتاه اشتراک‌گذاری» را (در بخش باز کردن لینک‌های ریدایرکت) روشن کنید.</string>
     <string name="label_url_fragment">بخش fragment آدرس (بعد از #)</string>
     <string name="cd_paste">چسباندن</string>
     <string name="cd_clear">پاک کردن</string>

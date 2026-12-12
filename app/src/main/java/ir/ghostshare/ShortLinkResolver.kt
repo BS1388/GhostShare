@@ -30,7 +30,10 @@ object ShortLinkResolver {
         SHORT_LINK_REGEX.replace(text) { resolved[it.value] ?: it.value }
 
     /** Returns the cleaned destination, or null if the link could not be resolved. Blocking. */
-    fun resolve(url: String): String? {
+    fun resolve(url: String): String? = resolveRaw(url)?.let { finish(it) }
+
+    /** Returns the destination exactly as the server sent it (not cleaned), or null. Blocking. */
+    fun resolveRaw(url: String): String? {
         if (UrlCleaner.isExcepted(url)) return null
         var current = url
         repeat(MAX_HOPS) {
@@ -48,9 +51,9 @@ object ShortLinkResolver {
                 path.startsWith("/accounts/login", ignoreCase = true) -> {
                     val target = uri.getQueryParameter("next") ?: return null
                     if (!target.startsWith("/") || target.startsWith("//")) return null
-                    return finish("https://www.instagram.com$target")
+                    return "https://www.instagram.com$target"
                 }
-                else -> return finish(next)
+                else -> return next
             }
         }
         return null

@@ -9,7 +9,8 @@ object LinkTester {
         val cleaned: String,
         val removed: List<String>,
         val fragmentRemoved: Boolean,
-        val redirected: Boolean
+        val redirected: Boolean,
+        val shortLinkResolved: Boolean = false
     )
 
     sealed class Result {
@@ -22,15 +23,32 @@ object LinkTester {
 
     private val ANY_URL = Regex("""(?i)(?:https?://|www\.)[^\s<>"']+""")
 
+    private val resolveCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Resolves short share links over the network (blocking, call off the main thread). */
+    fun resolveShortLinks(links: List<String>): Map<String, String> {
+        val result = LinkedHashMap<String, String>()
+        for (link in links) {
+            val target = resolveCache[link] ?: ShortLinkResolver.resolveRaw(link)?.also { resolveCache[link] = it }
+            if (target != null) result[link] = target
+        }
+        return result
+    }
+
     @Synchronized
-    fun run(config: GhostConfig, input: String): Result {
+    fun run(config: GhostConfig, input: String, resolved: Map<String, String> = emptyMap()): Result {
         if (input.isBlank()) return Result.Empty
         config.applyToCleaner()
-        val report = UrlCleaner.cleanWithReport(input)
+        val prepared = if (resolved.isEmpty()) input else ShortLinkResolver.replaceLinks(input, resolved)
+        val resolvedItems = resolved.map { (short, target) ->
+            Item(short, target, emptyList(), fragmentRemoved = false, redirected = false, shortLinkResolved = true)
+        }
+        val report = UrlCleaner.cleanWithReport(prepared)
         if (report != null) {
             val items = report.cleanedPairs.map { (original, cleaned) -> describe(original, cleaned) }
-            return Result.Cleaned(report.cleanedText, items)
+            return Result.Cleaned(report.cleanedText, resolvedItems + items)
         }
+        if (resolvedItems.isNotEmpty()) return Result.Cleaned(prepared, resolvedItems)
         val first = ANY_URL.find(input)?.value ?: return Result.NoLink
         val host = try {
             Uri.parse(if (first.startsWith("www.", ignoreCase = true)) "https://$first" else first).host?.lowercase()
