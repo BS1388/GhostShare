@@ -1599,13 +1599,12 @@ private fun UpdateBottomSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 150.dp)
+                                .heightIn(max = 280.dp)
                                 .verticalScroll(rememberScrollState())
                         ) {
-                            Text(
-                                text = updateState.release.body,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            GitHubMarkdownContent(
+                                markdown = updateState.release.body,
+                                onOpenUrl = onOpenDownload
                             )
                         }
                     }
