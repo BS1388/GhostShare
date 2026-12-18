@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private const val INPUT_DEBOUNCE_MS = 150L
+private const val RESOLVE_DEBOUNCE_MS = 500L
+
+private enum class ShortLinkState { NONE, DISABLED, RESOLVING, FAILED }
 
 @Composable
 fun LinkTestScreen(
@@ -38,13 +42,30 @@ fun LinkTestScreen(
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
+    var shortLinkState by remember { mutableStateOf(ShortLinkState.NONE) }
     val resultState = produceState<LinkTester.Result>(LinkTester.Result.Empty, input, config) {
+        shortLinkState = ShortLinkState.NONE
         if (input.isBlank()) {
             value = LinkTester.Result.Empty
             return@produceState
         }
         delay(INPUT_DEBOUNCE_MS)
         value = withContext(Dispatchers.Default) { LinkTester.run(config, input) }
+        val links = ShortLinkResolver.findShortLinks(input)
+        if (links.isEmpty()) return@produceState
+        if (!config.resolveShortLinks) {
+            shortLinkState = ShortLinkState.DISABLED
+            return@produceState
+        }
+        shortLinkState = ShortLinkState.RESOLVING
+        delay(RESOLVE_DEBOUNCE_MS)
+        val resolved = withContext(Dispatchers.IO) { LinkTester.resolveShortLinks(links) }
+        if (resolved.isEmpty()) {
+            shortLinkState = ShortLinkState.FAILED
+            return@produceState
+        }
+        value = withContext(Dispatchers.Default) { LinkTester.run(config, input, resolved) }
+        shortLinkState = ShortLinkState.NONE
     }
     val result = resultState.value
 
@@ -88,6 +109,13 @@ fun LinkTestScreen(
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
             Spacer(Modifier.height(16.dp))
+            when (shortLinkState) {
+                ShortLinkState.NONE -> Unit
+                ShortLinkState.DISABLED -> Message(stringResource(R.string.msg_test_short_link_off))
+                ShortLinkState.RESOLVING -> Message(stringResource(R.string.msg_test_resolving))
+                ShortLinkState.FAILED -> Message(stringResource(R.string.msg_test_resolve_failed))
+            }
+            if (shortLinkState != ShortLinkState.NONE) Spacer(Modifier.height(12.dp))
             when (result) {
                 LinkTester.Result.Empty -> Unit
                 LinkTester.Result.NoLink -> Message(stringResource(R.string.msg_test_no_link))
@@ -103,9 +131,11 @@ fun LinkTestScreen(
                     ResultCard(stringResource(R.string.label_removed)) {
                         val fragmentLabel = stringResource(R.string.label_url_fragment)
                         val redirectLabel = stringResource(R.string.label_redirect_replaced)
+                        val shortLinkLabel = stringResource(R.string.label_short_link_resolved)
                         result.items.forEachIndexed { index, item ->
                             if (index > 0) Spacer(Modifier.height(8.dp))
                             val lines = ArrayList<String>()
+                            if (item.shortLinkResolved) lines.add(shortLinkLabel)
                             if (item.redirected) lines.add(redirectLabel)
                             if (item.removed.isNotEmpty()) lines.add(item.removed.joinToString(", "))
                             if (item.fragmentRemoved) lines.add(fragmentLabel)

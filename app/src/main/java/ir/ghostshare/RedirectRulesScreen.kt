@@ -148,6 +148,17 @@ fun RedirectRulesScreen(
                         )
                     }
                 }
+                item(key = "short_links_switch") {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        SwitchCard(
+                            icon = R.drawable.ic_public,
+                            title = stringResource(R.string.title_resolve_short_links),
+                            description = stringResource(R.string.desc_resolve_short_links),
+                            checked = config.resolveShortLinks,
+                            onCheckedChange = { on -> update { it.copy(resolveShortLinks = on) } }
+                        )
+                    }
+                }
                 item(key = "note") {
                     Text(
                         text = stringResource(R.string.desc_redirect_rules_screen),

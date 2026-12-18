@@ -85,6 +85,7 @@ class HookEntry : XposedModule() {
             Handler(thread.looper)
         }
 
+
         private val ACTIVITY_SERVICE_CLASS_NAMES = listOf(
             "com.android.server.wm.ActivityTaskManagerService",
             "com.android.server.am.ActivityManagerService"
@@ -96,6 +97,23 @@ class HookEntry : XposedModule() {
             "startActivityAsCaller",
             "startActivities"
         )
+=======
+        private val resolveHandler: Handler by lazy {
+            val thread = HandlerThread("ghostshare-resolve")
+            thread.start()
+            Handler(thread.looper)
+        }
+
+        /** Text of the clip that is currently on the clipboard, as last seen by the hook. */
+        @Volatile
+        private var lastClipText: String? = null
+
+        /** Bumped on every restored/bypassed write, so a pending resolve never overrides an Undo. */
+        @Volatile
+        private var resolveToken = 0L
+
+        private val pendingResolves: MutableSet<String> = Collections.synchronizedSet(HashSet())
+
 
         private val SERVICE_CLASS_NAMES = listOf(
             "com.android.server.clipboard.ClipboardService",
@@ -407,16 +425,20 @@ class HookEntry : XposedModule() {
         val description = originalClip.description
         val extras = description?.extras
         val clipLabel = description?.label?.toString()
+        val firstText = originalClip.getItemAt(0)?.text?.toString()
 
         if (callingPackage == Constants.APP_PACKAGE ||
             clipLabel == Constants.LABEL_RESTORED_LINK ||
             extras?.getBoolean(Constants.EXTRA_BYPASS_CLEAN, false) == true) {
             logI("Restored clip detected. Preserving without cleaning or notifications.")
             try { extras?.remove(Constants.EXTRA_BYPASS_CLEAN) } catch (_: Throwable) { description?.extras = null }
+            lastClipText = firstText
+            resolveToken++
             return null
         }
 
-        val firstText = originalClip.getItemAt(0)?.text?.toString()
+        lastClipText = firstText
+
         if (isRecentlyRestored(firstText)) {
             logI("Recently restored link detected via memory cache. Skipping.")
             return null
@@ -434,7 +456,22 @@ class HookEntry : XposedModule() {
             return null
         }
 
-        val cleanResult = cleanClipData(originalClip) ?: return null
+        val cleanResult = cleanClipData(originalClip)
+
+        val finalText = cleanResult?.newClip?.getItemAt(0)?.text?.toString() ?: firstText
+        lastClipText = finalText
+
+        if (config.resolveShortLinks) {
+            if (!finalText.isNullOrEmpty()) {
+                val links = ShortLinkResolver.findShortLinks(finalText)
+                if (links.isNotEmpty() && pendingResolves.add(finalText)) {
+                    ensureSystemContext(thisObject)
+                    scheduleShortLinkResolve(finalText, firstText ?: finalText, links, clipLabel, callingPackage)
+                }
+            }
+        }
+
+        if (cleanResult == null) return null
 
         val newArgs = arrayOfNulls<Any>(args.size)
         for (i in args.indices) newArgs[i] = args[i]
@@ -453,6 +490,7 @@ class HookEntry : XposedModule() {
 
         return newArgs
     }
+
 
     // region Shared links (ACTION_SEND / ACTION_CHOOSER)
 
@@ -570,6 +608,58 @@ class HookEntry : XposedModule() {
         cache.getOrPut(text) { UrlCleaner.clean(text) ?: text }
 
     // endregion
+
+=======
+    private fun scheduleShortLinkResolve(
+        text: String,
+        originalText: String,
+        links: List<String>,
+        label: String?,
+        callingPackage: String
+    ) {
+        val token = resolveToken
+        resolveHandler.post {
+            try {
+                val resolved = LinkedHashMap<String, String>()
+                for (link in links) {
+                    ShortLinkResolver.resolve(link)?.let { resolved[link] = it }
+                }
+                if (resolved.isEmpty()) {
+                    logI("Short link could not be resolved, leaving clipboard unchanged")
+                    return@post
+                }
+                if (token != resolveToken || lastClipText != text) {
+                    logI("Clipboard changed while resolving short link, dropping result")
+                    return@post
+                }
+                val result = ShortLinkResolver.replaceLinks(text, resolved)
+                val ctx = systemContext ?: return@post
+                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
+                val clip = ClipData(
+                    ClipDescription(label ?: "", arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN)),
+                    ClipData.Item(result)
+                )
+                clip.description.extras = PersistableBundle().apply {
+                    putBoolean(Constants.EXTRA_BYPASS_CLEAN, true)
+                }
+                val identity = Binder.clearCallingIdentity()
+                try {
+                    cm.setPrimaryClip(clip)
+                } finally {
+                    Binder.restoreCallingIdentity(identity)
+                }
+                logI("Resolved ${resolved.size} short link(s) for: ${callingPackage.ifEmpty { "unknown" }}")
+                if (showRestoreNotification) {
+                    dispatchRestoreNotification(null, originalText, callingPackage)
+                }
+            } catch (t: Throwable) {
+                logE("Short link resolve failed: ${t.message}")
+            } finally {
+                pendingResolves.remove(text)
+            }
+        }
+    }
+
 
     private fun dispatchRestoreNotification(thisObject: Any?, originalText: String, callingPackage: String) {
         val token = Binder.clearCallingIdentity()
