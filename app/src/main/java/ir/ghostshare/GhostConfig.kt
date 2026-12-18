@@ -15,7 +15,11 @@ data class GhostConfig(
     val exceptionDomains: Set<String> = emptySet(),
     val siteRules: Map<String, SiteRule> = DefaultSiteRules.ALL,
     val redirectRules: Set<String> = DefaultRedirectRules.SET,
+
+    val cleanSharedLinks: Boolean = false
+=======
     val resolveShortLinks: Boolean = false
+
 ) {
 
     fun effectiveParameters(): Set<String> {
@@ -77,7 +81,11 @@ data class GhostConfig(
         "ed=${joinList(exceptionDomains)}",
         "sr=${joinSiteRules(siteRules)}",
         "rr=${joinRedirectRules(redirectRules)}",
+
+        "cs=${flag(cleanSharedLinks)}"
+=======
         "sl=${flag(resolveShortLinks)}"
+
     ).joinToString(";")
 
     companion object {
@@ -102,6 +110,8 @@ data class GhostConfig(
             Constants.PREF_USER_EXCEPTIONS,
             Constants.PREF_SITE_RULES,
             Constants.PREF_REDIRECT_RULES,
+            Constants.PREF_CLEAN_SHARED_LINKS
+=======
             Constants.PREF_RESOLVE_SHORT_LINKS
         )
 
@@ -205,7 +215,10 @@ data class GhostConfig(
                 exceptionDomains = parseDomains(map["ed"]),
                 siteRules = parseSiteRules(map["sr"]),
                 redirectRules = if (map.containsKey("rr")) parseRedirectRules(map["rr"]) else DefaultRedirectRules.SET,
+                cleanSharedLinks = map["cs"] == "1"
+=======
                 resolveShortLinks = map["sl"] == "1"
+
             )
         }
 
@@ -236,7 +249,11 @@ data class GhostConfig(
                 } else {
                     DefaultRedirectRules.SET
                 },
+
+                cleanSharedLinks = prefs.getBoolean(Constants.PREF_CLEAN_SHARED_LINKS, false)
+=======
                 resolveShortLinks = prefs.getBoolean(Constants.PREF_RESOLVE_SHORT_LINKS, false)
+
             )
         }
 
@@ -268,7 +285,11 @@ data class GhostConfig(
                 } else {
                     DefaultRedirectRules.SET
                 },
+
+                cleanSharedLinks = booleans[Constants.PREF_CLEAN_SHARED_LINKS] ?: false
+=======
                 resolveShortLinks = booleans[Constants.PREF_RESOLVE_SHORT_LINKS] ?: false
+
             )
         }
     }
