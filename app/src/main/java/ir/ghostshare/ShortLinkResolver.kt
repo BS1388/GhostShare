@@ -4,88 +4,207 @@ import android.net.Uri
 import java.net.HttpURLConnection
 import java.net.URL
 
-/**
- * Resolves short share links whose tracking ID lives in the path instead of the query string
- * (for example https://www.instagram.com/share/<id>), so they can be cleaned like normal links.
- *
- * This needs one network request per link, so it only runs when the user enables it.
- * No cookies are sent, redirects are followed manually and only within the same site,
- * and the response body is never downloaded (HEAD request).
- */
 object ShortLinkResolver {
 
-    private const val MAX_LINKS = 5
-    private const val MAX_HOPS = 4
-    private const val TIMEOUT_MS = 4_000
-
-    private val SHORT_LINK_REGEX = Regex(
-        """https?://(?:www\.|m\.)?instagram\.com/share/[A-Za-z0-9_\-/]+""",
-        RegexOption.IGNORE_CASE
+    data class ResolveReport(
+        val resolvedText: String,
+        val resolvedPairs: List<Pair<String, String>>
     )
 
-    fun findShortLinks(text: String): List<String> =
-        SHORT_LINK_REGEX.findAll(text).map { it.value }.distinct().take(MAX_LINKS).toList()
+    private const val CONNECT_TIMEOUT_MS = 4_000
+    private const val READ_TIMEOUT_MS = 4_000
+    private const val MAX_HOPS = 4
+    private const val MAX_LINKS_PER_TEXT = 5
+    private const val MAX_URL_LENGTH = 4_096
 
-    fun replaceLinks(text: String, resolved: Map<String, String>): String =
-        SHORT_LINK_REGEX.replace(text) { resolved[it.value] ?: it.value }
+    private val INSTAGRAM_SHARE_REGEX = Regex(
+        """(?i)(?:https?://)?(?:(?:www|m|l)\.)?instagram\.com/share/[^\s<>"'{}|\\^`\[\]]+"""
+    )
 
-    /** Returns the cleaned destination, or null if the link could not be resolved. Blocking. */
-    fun resolve(url: String): String? = resolveRaw(url)?.let { finish(it) }
+    private val TRAILING_PUNCTUATION = charArrayOf(
+        '.', ',', ';', ':', '!', '?', '،', '؛', '؟', '»', '”', '’', '"', '\'', '>', '~'
+    )
 
-    /** Returns the destination exactly as the server sent it (not cleaned), or null. Blocking. */
-    fun resolveRaw(url: String): String? {
-        if (UrlCleaner.isExcepted(url)) return null
-        var current = url
-        repeat(MAX_HOPS) {
-            val location = fetchLocation(current) ?: return null
-            val next = try {
-                URL(URL(current), location).toString()
-            } catch (_: Throwable) {
-                return null
+    fun containsShortShareLink(text: String?): Boolean {
+        if (text.isNullOrBlank()) return false
+        if (!text.contains("instagram.com/share/", ignoreCase = true)) return false
+        return INSTAGRAM_SHARE_REGEX.containsMatchIn(text)
+    }
+
+    fun resolveText(text: String, exceptionDomains: Set<String> = UrlCleaner.exceptionDomains): ResolveReport? {
+        if (!containsShortShareLink(text)) return null
+        if (isInstagramExcluded(exceptionDomains)) return null
+
+        val pairs = ArrayList<Pair<String, String>>()
+        var processedCount = 0
+
+        val replaced = INSTAGRAM_SHARE_REGEX.replace(text) { match ->
+            val rawMatch = match.value
+            if (processedCount >= MAX_LINKS_PER_TEXT || rawMatch.length > MAX_URL_LENGTH) {
+                return@replace rawMatch
             }
-            val uri = Uri.parse(next)
-            if (!isInstagramHost(uri.host)) return null
-            val path = uri.path.orEmpty()
-            when {
-                path.startsWith("/share/", ignoreCase = true) -> current = next
-                path.startsWith("/accounts/login", ignoreCase = true) -> {
-                    val target = uri.getQueryParameter("next") ?: return null
-                    if (!target.startsWith("/") || target.startsWith("//")) return null
-                    return "https://www.instagram.com$target"
+            processedCount++
+
+            val (rawUrl, trailing) = splitTrailing(rawMatch)
+            val hasScheme = rawUrl.startsWith("http://", ignoreCase = true) ||
+                rawUrl.startsWith("https://", ignoreCase = true)
+            val normalizedInput = if (hasScheme) {
+                if (rawUrl.startsWith("http://", ignoreCase = true)) {
+                    "https://" + rawUrl.substring(7)
+                } else {
+                    rawUrl
                 }
-                else -> return next
+            } else {
+                "https://$rawUrl"
+            }
+
+            val resolved = resolveUrl(normalizedInput)
+            if (resolved == null || resolved == normalizedInput) {
+                rawMatch
+            } else {
+                val cleaned = UrlCleaner.cleanUrlString(resolved) ?: resolved
+                val finalUrl = if (hasScheme) cleaned else cleaned.removePrefix("https://")
+                if (finalUrl == rawUrl) {
+                    rawMatch
+                } else {
+                    pairs.add(rawUrl to finalUrl)
+                    finalUrl + trailing
+                }
             }
         }
-        return null
+
+        return if (pairs.isNotEmpty()) ResolveReport(replaced, pairs) else null
     }
 
-    private fun finish(url: String): String = UrlCleaner.cleanUrlString(url) ?: url
+    fun resolveUrl(url: String): String? {
+        if (url.length > MAX_URL_LENGTH) return null
+        var current = toHttpsInstagramUrl(url) ?: return null
 
-    private fun isInstagramHost(host: String?): Boolean {
-        val h = host?.lowercase() ?: return false
-        return h == "instagram.com" || h.endsWith(".instagram.com")
-    }
+        for (hop in 0 until MAX_HOPS) {
+            val location = fetchRedirectLocation(current) ?: break
+            val nextUrl = resolveNextUrl(current, location) ?: break
 
-    private fun fetchLocation(url: String): String? {
-        val connection = try {
-            URL(url).openConnection() as HttpURLConnection
-        } catch (_: Throwable) {
-            return null
+            val loginTarget = extractLoginNextTarget(nextUrl)
+            if (loginTarget != null) {
+                return loginTarget
+            }
+
+            if (!isInstagramHost(nextUrl)) {
+                break
+            }
+
+            current = toHttpsInstagramUrl(nextUrl) ?: break
+
+            if (!isSharePath(current)) {
+                return current
+            }
         }
+
+        return if (current != url && !isSharePath(current)) current else null
+    }
+
+    private fun fetchRedirectLocation(urlString: String): String? {
+        var connection: HttpURLConnection? = null
         return try {
-            connection.instanceFollowRedirects = false
-            connection.requestMethod = "HEAD"
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
-            connection.useCaches = false
-            when (connection.responseCode) {
-                301, 302, 303, 307, 308 -> connection.getHeaderField("Location")
-                else -> null
+            val conn = URL(urlString).openConnection() as? HttpURLConnection ?: return null
+            connection = conn
+            conn.instanceFollowRedirects = false
+            conn.requestMethod = "HEAD"
+            conn.connectTimeout = CONNECT_TIMEOUT_MS
+            conn.readTimeout = READ_TIMEOUT_MS
+            conn.useCaches = false
+            conn.setRequestProperty("Accept", "*/*")
+            conn.setRequestProperty("Connection", "close")
+
+            val code = conn.responseCode
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                conn.getHeaderField("Location")?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_URL_LENGTH }
+            } else {
+                null
             }
         } catch (_: Throwable) {
             null
         } finally {
-            connection.disconnect()
+            try {
+                connection?.disconnect()
+            } catch (_: Throwable) {
+            }
         }
+    }
+
+    private fun resolveNextUrl(baseUrl: String, location: String): String? = try {
+        val resolved = URL(URL(baseUrl), location).toString()
+        if (resolved.length <= MAX_URL_LENGTH) resolved else null
+    } catch (_: Throwable) {
+        null
+    }
+
+    private fun extractLoginNextTarget(url: String): String? {
+        return try {
+            val uri = Uri.parse(url)
+            val host = uri.host?.lowercase() ?: return null
+            if (host != "instagram.com" && !host.endsWith(".instagram.com")) return null
+            val path = uri.path?.lowercase().orEmpty()
+            if (!path.startsWith("/accounts/login")) return null
+            val nextRaw = uri.getQueryParameter("next")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val candidate = when {
+                nextRaw.startsWith("https://", ignoreCase = true) -> nextRaw
+                nextRaw.startsWith("http://", ignoreCase = true) -> "https://" + nextRaw.substring(7)
+                nextRaw.startsWith("/") -> "https://www.instagram.com$nextRaw"
+                else -> return null
+            }
+            if (candidate.length <= MAX_URL_LENGTH && isInstagramHost(candidate)) candidate else null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun toHttpsInstagramUrl(url: String): String? {
+        return try {
+            val uri = Uri.parse(url)
+            val scheme = uri.scheme?.lowercase() ?: return null
+            if (scheme != "https" && scheme != "http") return null
+            val host = uri.host?.lowercase() ?: return null
+            if (host != "instagram.com" && !host.endsWith(".instagram.com")) return null
+            if (scheme == "http") "https://" + url.substring(7) else url
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun isInstagramHost(url: String): Boolean = try {
+        val host = Uri.parse(url).host?.lowercase()
+        host == "instagram.com" || (host != null && host.endsWith(".instagram.com"))
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun isSharePath(url: String): Boolean = try {
+        val path = Uri.parse(url).path?.lowercase().orEmpty()
+        path.startsWith("/share/")
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun isInstagramExcluded(exceptionDomains: Set<String>): Boolean {
+        if (exceptionDomains.isEmpty()) return false
+        return exceptionDomains.any { it == "instagram.com" || "www.instagram.com".endsWith(".$it") }
+    }
+
+    private fun splitTrailing(raw: String): Pair<String, String> {
+        var url = raw
+        var trailing = ""
+        while (url.isNotEmpty() && isTrailingChar(url)) {
+            trailing = url.last() + trailing
+            url = url.dropLast(1)
+        }
+        return Pair(url, trailing)
+    }
+
+    private fun isTrailingChar(url: String): Boolean = when (val last = url.last()) {
+        ')' -> url.count { it == ')' } > url.count { it == '(' }
+        ']' -> url.count { it == ']' } > url.count { it == '[' }
+        '}' -> url.count { it == '}' } > url.count { it == '{' }
+        else -> last in TRAILING_PUNCTUATION
     }
 }

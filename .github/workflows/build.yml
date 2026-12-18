@@ -30,19 +30,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Debug layout
-        run: |
-          echo "=== root ==="; ls -la
-          echo "=== app ==="; ls -la app || echo "NO app DIR"
-          echo "=== settings.gradle.kts ==="; cat settings.gradle.kts || true
-          echo "=== app/build.gradle.kts ==="; head -25 app/build.gradle.kts || echo "NO app/build.gradle.kts"
-          echo "=== gradle projects ==="; gradle projects --stacktrace --warning-mode all || true
-
       - name: Decode signing keystore
         if: env.KEYSTORE_BASE64 != ''
         run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
 
-      - name: Build with Gradle
+      - name: Build Release APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -51,9 +43,9 @@ jobs:
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew assembleRelease --stacktrace --warning-mode all
+            ./gradlew assembleRelease --no-daemon --stacktrace
           else
-            gradle assembleRelease --stacktrace --warning-mode all
+            gradle assembleRelease --no-daemon --stacktrace
           fi
 
       - name: Upload Release APK

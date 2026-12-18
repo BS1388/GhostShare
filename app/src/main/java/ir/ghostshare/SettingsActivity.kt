@@ -8,27 +8,44 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
-enum class SettingsScreen { HOME, PICK_PER_APP, PICK_BYPASS, PARAMETERS, EXCEPTIONS, PARAMETER_SOURCES, EXCEPTION_SOURCES, SITE_RULES, SITE_RULE_SOURCES, REDIRECT_RULES, REDIRECT_SOURCES, LINK_TEST }
+enum class SettingsScreen {
+    HOME,
+    PICK_PER_APP,
+    PICK_BYPASS,
+    PARAMETERS,
+    EXCEPTIONS,
+    PARAMETER_SOURCES,
+    EXCEPTION_SOURCES,
+    SITE_RULES,
+    SITE_RULE_SOURCES,
+    REDIRECT_RULES,
+    REDIRECT_SOURCES,
+    LINK_TEST
+}
 
 private val SettingsScreen.depth: Int
     get() = when (this) {
         SettingsScreen.HOME -> 0
-        SettingsScreen.PARAMETER_SOURCES, SettingsScreen.EXCEPTION_SOURCES, SettingsScreen.SITE_RULE_SOURCES, SettingsScreen.REDIRECT_SOURCES -> 2
+        SettingsScreen.PARAMETER_SOURCES,
+        SettingsScreen.EXCEPTION_SOURCES,
+        SettingsScreen.SITE_RULE_SOURCES,
+        SettingsScreen.REDIRECT_SOURCES -> 2
         else -> 1
     }
 
@@ -54,12 +71,17 @@ class SettingsActivity : ComponentActivity() {
         } catch (_: IllegalArgumentException) {
             SettingsScreen.HOME
         }
+        UiUtils.setupSystemBars(this)
         setContent {
             GhostTheme {
                 SettingsApp(startScreen = startScreen, onExit = { finish() })
             }
         }
-        UiUtils.setupSystemBars(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        UiUtils.enableHighRefreshRate(this)
     }
 
     companion object {
@@ -67,31 +89,49 @@ class SettingsActivity : ComponentActivity() {
     }
 }
 
-private const val TRANSITION_MS = 240
-private const val ENTER_FADE_MS = 160
-private const val ENTER_FADE_DELAY_MS = 60
-private const val EXIT_FADE_MS = 90
-
-private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
-private fun AnimatedContentTransitionScope<SettingsScreen>.settingsTransition(): ContentTransform {
-    val direction = if (targetState.depth > initialState.depth) {
+private fun AnimatedContentTransitionScope<SettingsScreen>.expressiveTransition(): ContentTransform {
+    val forward = targetState.depth >= initialState.depth
+    val direction = if (forward) {
         AnimatedContentTransitionScope.SlideDirection.Start
     } else {
         AnimatedContentTransitionScope.SlideDirection.End
     }
-    val slideSpec = tween<IntOffset>(TRANSITION_MS, easing = EmphasizedEasing)
-    val enter = slideIntoContainer(direction, slideSpec, initialOffset = { it / 10 }) +
-        fadeIn(tween(ENTER_FADE_MS, delayMillis = ENTER_FADE_DELAY_MS, easing = LinearOutSlowInEasing))
-    val exit = slideOutOfContainer(direction, slideSpec, targetOffset = { it / 10 }) +
-        fadeOut(tween(EXIT_FADE_MS, easing = FastOutLinearInEasing))
+
+    val enter = slideIntoContainer(
+        towards = direction,
+        animationSpec = GhostMotion.SpatialOffset,
+        initialOffset = { it / 7 }
+    ) + scaleIn(
+        initialScale = if (forward) 0.96f else 1.025f,
+        animationSpec = GhostMotion.SpatialDefaultFloat
+    ) + fadeIn(GhostMotion.EffectsFloat)
+
+    val exit = slideOutOfContainer(
+        towards = direction,
+        animationSpec = GhostMotion.SpatialOffset,
+        targetOffset = { it / 9 }
+    ) + scaleOut(
+        targetScale = if (forward) 0.97f else 0.96f,
+        animationSpec = GhostMotion.SpatialDefaultFloat
+    ) + fadeOut(GhostMotion.EffectsFloat)
+
     return ContentTransform(enter, exit, 0f, null)
 }
 
 @Composable
 fun SettingsApp(startScreen: SettingsScreen = SettingsScreen.HOME, onExit: () -> Unit) {
     val context = LocalContext.current
-    val configState = remember { mutableStateOf(SettingsStore.load(context)) }
+    val configState = remember { mutableStateOf(SettingsStore.currentOrLoad(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                configState.value = SettingsStore.currentOrLoad(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val config = configState.value
     var screen by rememberSaveable { mutableStateOf(startScreen) }
 
@@ -103,14 +143,20 @@ fun SettingsApp(startScreen: SettingsScreen = SettingsScreen.HOME, onExit: () ->
         }
     }
 
+    val navigateBackFromRoot = remember(startScreen, onExit) {
+        { current: SettingsScreen ->
+            if (startScreen == current) onExit() else screen = SettingsScreen.HOME
+        }
+    }
+
     BackHandler(enabled = screen != SettingsScreen.HOME) {
         if (screen == startScreen) onExit() else screen = screen.parent
     }
 
     AnimatedContent(
         targetState = screen,
-        transitionSpec = { settingsTransition() },
-        label = "settings-navigation"
+        transitionSpec = { expressiveTransition() },
+        label = "expressive-settings-navigation"
     ) { target ->
         when (target) {
             SettingsScreen.HOME -> SettingsHomeScreen(
@@ -124,46 +170,54 @@ fun SettingsApp(startScreen: SettingsScreen = SettingsScreen.HOME, onExit: () ->
                 selected = config.perAppPackages,
                 onToggle = { pkg ->
                     update { current ->
-                        val next = if (pkg in current.perAppPackages) current.perAppPackages - pkg else current.perAppPackages + pkg
+                        val next = if (pkg in current.perAppPackages) {
+                            current.perAppPackages - pkg
+                        } else {
+                            current.perAppPackages + pkg
+                        }
                         current.copy(perAppPackages = next)
                     }
                 },
-                onBack = { screen = SettingsScreen.HOME }
+                onBack = { navigateBackFromRoot(SettingsScreen.PICK_PER_APP) }
             )
             SettingsScreen.PICK_BYPASS -> AppPickerScreen(
                 bypass = true,
                 selected = config.bypassPackages,
                 onToggle = { pkg ->
                     update { current ->
-                        val next = if (pkg in current.bypassPackages) current.bypassPackages - pkg else current.bypassPackages + pkg
+                        val next = if (pkg in current.bypassPackages) {
+                            current.bypassPackages - pkg
+                        } else {
+                            current.bypassPackages + pkg
+                        }
                         current.copy(bypassPackages = next)
                     }
                 },
-                onBack = { screen = SettingsScreen.HOME }
+                onBack = { navigateBackFromRoot(SettingsScreen.PICK_BYPASS) }
             )
             SettingsScreen.PARAMETERS -> ParametersScreen(
                 config = config,
                 update = update,
                 onOpenSources = { screen = SettingsScreen.PARAMETER_SOURCES },
-                onBack = { screen = SettingsScreen.HOME }
+                onBack = { navigateBackFromRoot(SettingsScreen.PARAMETERS) }
             )
             SettingsScreen.EXCEPTIONS -> ExceptionsScreen(
                 config = config,
                 update = update,
                 onOpenSources = { screen = SettingsScreen.EXCEPTION_SOURCES },
-                onBack = { screen = SettingsScreen.HOME }
+                onBack = { navigateBackFromRoot(SettingsScreen.EXCEPTIONS) }
             )
             SettingsScreen.SITE_RULES -> SiteRulesScreen(
                 config = config,
                 update = update,
                 onOpenSources = { screen = SettingsScreen.SITE_RULE_SOURCES },
-                onBack = { screen = SettingsScreen.HOME }
+                onBack = { navigateBackFromRoot(SettingsScreen.SITE_RULES) }
             )
             SettingsScreen.REDIRECT_RULES -> RedirectRulesScreen(
                 config = config,
                 update = update,
                 onOpenSources = { screen = SettingsScreen.REDIRECT_SOURCES },
-                onBack = { screen = SettingsScreen.HOME }
+                onBack = { navigateBackFromRoot(SettingsScreen.REDIRECT_RULES) }
             )
             SettingsScreen.LINK_TEST -> LinkTestScreen(
                 config = config,

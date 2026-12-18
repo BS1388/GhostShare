@@ -4,18 +4,16 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,37 +137,22 @@ fun SettingsHomeScreen(
                 snackbar.showSnackbar(message)
             }
         }
-        AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text(stringResource(R.string.title_import_dialog)) },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.msg_import_dialog),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.msg_import_dialog_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { applyImport(true) }) {
-                    Text(stringResource(R.string.btn_yes))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { applyImport(false) }) {
-                    Text(stringResource(R.string.btn_no))
-                }
-            }
+        ExpressiveConfirmDialog(
+            icon = R.drawable.ic_file_upload,
+            title = stringResource(R.string.title_import_dialog),
+            message = stringResource(R.string.msg_import_dialog),
+            secondaryHint = stringResource(R.string.msg_import_dialog_hint),
+            confirmText = stringResource(R.string.btn_yes),
+            dismissText = stringResource(R.string.btn_no),
+            onConfirm = { applyImport(true) },
+            onDismiss = { applyImport(false) },
+            onDismissRequest = { pendingImport = null }
         )
     }
 
-    val parameterCount = remember(config.addedParameters, config.removedParameters) { config.effectiveParameters().size }
+    val parameterCount = remember(config.addedParameters, config.removedParameters) {
+        config.effectiveParameters().size
+    }
     val exceptionCount = config.exceptionDomains.size
 
     ScreenScaffold(
@@ -181,96 +164,154 @@ fun SettingsHomeScreen(
             modifier = Modifier
                 .padding(inner)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 32.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 36.dp)
         ) {
-            SectionTitle(stringResource(R.string.title_section_per_app))
 
-            SwitchCard(
-                icon = R.drawable.ic_apps,
-                title = stringResource(R.string.title_per_app_enable),
-                description = stringResource(R.string.desc_per_app_enable),
-                checked = config.perAppEnabled,
-                onCheckedChange = { on -> update { it.copy(perAppEnabled = on) } },
-                footer = {
-                    ValueRow(
-                        title = stringResource(R.string.label_choose_apps),
-                        value = countLabel(config.perAppPackages.size),
-                        onClick = { onNavigate(SettingsScreen.PICK_PER_APP) }
+            Box(modifier = Modifier.expressiveEntrance(0, delayStepMs = 40L, slideDistanceDp = 22f)) {
+                Column {
+                    ExpressiveSectionHeader(stringResource(R.string.title_section_per_app))
+                    ExpressiveSwitchCard(
+                        icon = R.drawable.ic_apps,
+                        title = stringResource(R.string.title_per_app_enable),
+                        description = stringResource(R.string.desc_per_app_enable),
+                        checked = config.perAppEnabled,
+                        onCheckedChange = { on -> update { it.copy(perAppEnabled = on) } },
+                        position = ExpressiveGroupPosition.TOP,
+                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        footer = {
+                            ExpressiveValueFooterRow(
+                                title = stringResource(R.string.label_choose_apps),
+                                value = countLabel(config.perAppPackages.size),
+                                onClick = { onNavigate(SettingsScreen.PICK_PER_APP) }
+                            )
+                        }
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    ExpressiveSwitchCard(
+                        icon = R.drawable.ic_block,
+                        title = stringResource(R.string.title_bypass_mode),
+                        description = stringResource(R.string.desc_bypass_mode),
+                        checked = config.bypassEnabled,
+                        onCheckedChange = { on -> update { it.copy(bypassEnabled = on) } },
+                        position = ExpressiveGroupPosition.BOTTOM,
+                        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        footer = {
+                            ExpressiveValueFooterRow(
+                                title = stringResource(R.string.label_choose_apps),
+                                value = countLabel(config.bypassPackages.size),
+                                onClick = { onNavigate(SettingsScreen.PICK_BYPASS) }
+                            )
+                        }
                     )
                 }
-            )
-            Spacer(Modifier.height(12.dp))
-            SwitchCard(
-                icon = R.drawable.ic_block,
-                title = stringResource(R.string.title_bypass_mode),
-                description = stringResource(R.string.desc_bypass_mode),
-                checked = config.bypassEnabled,
-                onCheckedChange = { on -> update { it.copy(bypassEnabled = on) } },
-                footer = {
-                    ValueRow(
-                        title = stringResource(R.string.label_choose_apps),
-                        value = countLabel(config.bypassPackages.size),
-                        onClick = { onNavigate(SettingsScreen.PICK_BYPASS) }
+            }
+
+            Box(modifier = Modifier.expressiveEntrance(1, delayStepMs = 45L, slideDistanceDp = 22f)) {
+                Column {
+                    ExpressiveSectionHeader(stringResource(R.string.title_section_links))
+                    ExpressiveActionCard(
+                        icon = R.drawable.ic_link,
+                        title = stringResource(R.string.title_redirect),
+                        description = stringResource(R.string.desc_redirect),
+                        value = if (config.redirectUnwrap) {
+                            config.redirectRules.size.toString()
+                        } else {
+                            stringResource(R.string.tile_state_off)
+                        },
+                        position = ExpressiveGroupPosition.TOP,
+                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClick = { onNavigate(SettingsScreen.REDIRECT_RULES) }
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    ExpressiveSwitchCard(
+                        icon = R.drawable.ic_public,
+                        title = stringResource(R.string.title_resolve_short_links),
+                        description = stringResource(R.string.desc_resolve_short_links),
+                        checked = config.resolveShortLinks,
+                        onCheckedChange = { on -> update { it.copy(resolveShortLinks = on) } },
+                        position = ExpressiveGroupPosition.MIDDLE,
+                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    ExpressiveSwitchCard(
+                        icon = R.drawable.ic_share,
+                        title = stringResource(R.string.title_clean_shared_links),
+                        description = stringResource(R.string.desc_clean_shared_links),
+                        checked = config.cleanSharedLinks,
+                        onCheckedChange = { on -> update { it.copy(cleanSharedLinks = on) } },
+                        position = ExpressiveGroupPosition.BOTTOM,
+                        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 }
-            )
+            }
 
-            SectionTitle(stringResource(R.string.title_section_links))
-            SwitchCard(
-                icon = R.drawable.ic_open_in_new,
-                title = stringResource(R.string.title_clean_shared_links),
-                description = stringResource(R.string.desc_clean_shared_links),
-                checked = config.cleanSharedLinks,
-                onCheckedChange = { on -> update { it.copy(cleanSharedLinks = on) } }
-            )
-            Spacer(Modifier.height(12.dp))
-            ActionCard(
-                icon = R.drawable.ic_link,
-                title = stringResource(R.string.title_redirect),
-                description = stringResource(R.string.desc_redirect),
-                value = if (config.redirectUnwrap) config.redirectRules.size.toString() else stringResource(R.string.tile_state_off),
-                onClick = { onNavigate(SettingsScreen.REDIRECT_RULES) }
-            )
+            Box(modifier = Modifier.expressiveEntrance(2, delayStepMs = 45L, slideDistanceDp = 22f)) {
+                Column {
+                    ExpressiveSectionHeader(stringResource(R.string.title_section_data))
+                    ExpressiveActionCard(
+                        icon = R.drawable.ic_tune,
+                        title = stringResource(R.string.title_my_parameters),
+                        description = stringResource(R.string.desc_my_parameters),
+                        value = parameterCount.toString(),
+                        position = ExpressiveGroupPosition.TOP,
+                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = { onNavigate(SettingsScreen.PARAMETERS) }
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    ExpressiveActionCard(
+                        icon = R.drawable.ic_public,
+                        title = stringResource(R.string.title_exceptions),
+                        description = stringResource(R.string.desc_exceptions),
+                        value = exceptionCount.toString(),
+                        position = ExpressiveGroupPosition.MIDDLE,
+                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClick = { onNavigate(SettingsScreen.EXCEPTIONS) }
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    ExpressiveActionCard(
+                        icon = R.drawable.ic_shield_check,
+                        title = stringResource(R.string.title_site_rules),
+                        description = stringResource(R.string.desc_site_rules),
+                        value = config.siteRules.size.toString(),
+                        position = ExpressiveGroupPosition.BOTTOM,
+                        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        onClick = { onNavigate(SettingsScreen.SITE_RULES) }
+                    )
+                }
+            }
 
-            SectionTitle(stringResource(R.string.title_section_data))
-            ActionCard(
-                icon = R.drawable.ic_tune,
-                title = stringResource(R.string.title_my_parameters),
-                description = stringResource(R.string.desc_my_parameters),
-                value = parameterCount.toString(),
-                onClick = { onNavigate(SettingsScreen.PARAMETERS) }
-            )
-            Spacer(Modifier.height(12.dp))
-            ActionCard(
-                icon = R.drawable.ic_public,
-                title = stringResource(R.string.title_exceptions),
-                description = stringResource(R.string.desc_exceptions),
-                value = exceptionCount.toString(),
-                onClick = { onNavigate(SettingsScreen.EXCEPTIONS) }
-            )
-            Spacer(Modifier.height(12.dp))
-            ActionCard(
-                icon = R.drawable.ic_shield_check,
-                title = stringResource(R.string.title_site_rules),
-                description = stringResource(R.string.desc_site_rules),
-                value = config.siteRules.size.toString(),
-                onClick = { onNavigate(SettingsScreen.SITE_RULES) }
-            )
-
-            SectionTitle(stringResource(R.string.title_section_backup))
-            ActionCard(
-                icon = R.drawable.ic_file_download,
-                title = stringResource(R.string.title_export_json),
-                description = stringResource(R.string.desc_export_json),
-                onClick = { exportLauncher.launch("ghostshare-settings.json") }
-            )
-            Spacer(Modifier.height(12.dp))
-            ActionCard(
-                icon = R.drawable.ic_file_upload,
-                title = stringResource(R.string.title_import_json),
-                description = stringResource(R.string.desc_import_json),
-                onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
-            )
+            Box(modifier = Modifier.expressiveEntrance(3, delayStepMs = 45L, slideDistanceDp = 22f)) {
+                Column {
+                    ExpressiveSectionHeader(stringResource(R.string.title_section_backup))
+                    ExpressiveActionCard(
+                        icon = R.drawable.ic_file_download,
+                        title = stringResource(R.string.title_export_json),
+                        description = stringResource(R.string.desc_export_json),
+                        position = ExpressiveGroupPosition.TOP,
+                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = { exportLauncher.launch("ghostshare-settings.json") }
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    ExpressiveActionCard(
+                        icon = R.drawable.ic_file_upload,
+                        title = stringResource(R.string.title_import_json),
+                        description = stringResource(R.string.desc_import_json),
+                        position = ExpressiveGroupPosition.BOTTOM,
+                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
+                    )
+                }
+            }
         }
     }
 }

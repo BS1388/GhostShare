@@ -20,6 +20,8 @@ object SettingsStore {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
 
+    fun currentOrLoad(context: Context): GhostConfig = pendingSave.get() ?: load(context)
+
     fun load(context: Context): GhostConfig {
         val stored = prefs(context)
         val config = GhostConfig.fromPrefs(stored)
@@ -56,6 +58,8 @@ object SettingsStore {
     fun save(context: Context, updated: GhostConfig) {
         prefs(context).edit()
             .putBoolean(Constants.PREF_REDIRECT_UNWRAP, updated.redirectUnwrap)
+            .putBoolean(Constants.PREF_RESOLVE_SHORT_LINKS, updated.resolveShortLinks)
+            .putBoolean(Constants.PREF_CLEAN_SHARED_LINKS, updated.cleanSharedLinks)
             .putBoolean(Constants.PREF_PER_APP_ENABLED, updated.perAppEnabled)
             .putString(Constants.PREF_PER_APP_PACKAGES, GhostConfig.joinList(updated.perAppPackages))
             .putBoolean(Constants.PREF_BYPASS_ENABLED, updated.bypassEnabled)
@@ -65,11 +69,6 @@ object SettingsStore {
             .putString(Constants.PREF_EXCEPTION_DOMAINS, GhostConfig.joinList(updated.exceptionDomains))
             .putString(Constants.PREF_SITE_RULES, GhostConfig.joinSiteRules(updated.siteRules))
             .putString(Constants.PREF_REDIRECT_RULES, GhostConfig.joinRedirectRules(updated.redirectRules))
-
-            .putBoolean(Constants.PREF_CLEAN_SHARED_LINKS, updated.cleanSharedLinks)
-=======
-            .putBoolean(Constants.PREF_RESOLVE_SHORT_LINKS, updated.resolveShortLinks)
-
             .remove(Constants.PREF_USER_EXCEPTIONS)
             .remove("exception_params")
             .apply()

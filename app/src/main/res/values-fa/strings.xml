@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">GhostShare</string>
     <string name="app_subtitle">پاک‌سازی هوشمند پارامترهای رهگیری از کلیپ‌بورد</string>
-    <string name="module_description">حذف خودکار پارامترهای رهگیری (utm_*, igsh, si, fbclid, gclid و...) از لینک‌های کپی‌شده در سراسر سیستم‌عامل.</string>
+    <string name="module_description">حذف خودکار پارامترهای رهگیری (&#x2066;utm_*&#x2069;, &#x2066;igsh&#x2069;, &#x2066;si&#x2069;, &#x2066;fbclid&#x2069;, &#x2066;gclid&#x2069; و...) از لینک‌های کپی‌شده در سراسر سیستم‌عامل.</string>
 
     <string name="title_section_status">وضعیت اتصال</string>
     <string name="title_section_settings">تنظیمات اصلی</string>
@@ -15,8 +15,8 @@
 
     <string name="title_section_community">سورس‌کد و مشارکت</string>
 
-    <string name="status_active">چارچوب سیستم (LSPosed) : فعال</string>
-    <string name="status_inactive">چارچوب سیستم (LSPosed) : غیرفعال</string>
+    <string name="status_active">چارچوب سیستم (&#x2066;LSPosed&#x2069;) : فعال</string>
+    <string name="status_inactive">چارچوب سیستم (&#x2066;LSPosed&#x2069;) : غیرفعال</string>
     <string name="status_needs_reboot">ماژول فعال است (جهت تزریق سراسری ری‌استارت کنید)</string>
     <string name="status_checking">در حال بررسی وضعیت...</string>
 
@@ -25,7 +25,7 @@
     <string name="action_restore">بازگرداندن</string>
     <string name="msg_link_restored">لینک اصلی بازگردانده شد</string>
     <string name="dialog_notif_permission_title">دسترسی به اعلان‌ها</string>
-    <string name="dialog_notif_permission_message">برای نمایش اعلان ۵ ثانیه‌ای و دکمه بازگردانی سریع لینک پاک‌سازی شده، ماژول GhostShare نیاز به مجوز اعلان دارد.\n\nبدون این مجوز، لینک‌ها کماکان در پس‌زمینه پاک‌سازی می‌شوند اما امکان بازگردانی سریع فراهم نخواهد بود.</string>
+    <string name="dialog_notif_permission_message">برای نمایش اعلان ۵ ثانیه‌ای و دکمه بازگردانی سریع لینک پاک‌سازی شده، ماژول &#x2066;GhostShare&#x2069; نیاز به مجوز اعلان دارد.\n\nبدون این مجوز، لینک‌ها کماکان در پس‌زمینه پاک‌سازی می‌شوند اما امکان بازگردانی سریع فراهم نخواهد بود.</string>
     <string name="dialog_notif_permission_positive">اعطای مجوز</string>
     <string name="dialog_notif_permission_negative">انصراف</string>
     <string name="msg_notif_permission_denied">مجوز اعلان داده نشد</string>
@@ -33,13 +33,11 @@
     <string name="msg_notif_enabled">اعلان بازگردانی فعال شد</string>
     <string name="msg_notif_disabled">اعلان بازگردانی غیرفعال شد (پاک‌سازی بدون اعلان)</string>
 
-    <string name="notif_channel_name">GhostShare - اعلان بازیابی لینک</string>
+    <string name="notif_channel_name">&#x2066;GhostShare&#x2069; - اعلان بازیابی لینک</string>
     <string name="notif_channel_desc">اعلان سایلنت بازیابی لینک پاک‌سازی شده در پنل اعلان‌ها</string>
-    <string name="notif_title">لینک پاک‌سازی شد (GhostShare)</string>
+    <string name="notif_title">لینک پاک‌سازی شد (&#x2066;GhostShare&#x2069;)</string>
     <string name="notif_text_with_package">پارامترهای رهگیری حذف شدند (%1$s).</string>
     <string name="notif_text_generic">پارامترهای رهگیری از کلیپ‌بورد حذف شدند.</string>
-
-
 
     <string name="tracker_youtube">یوتیوب و یوتیوب موزیک</string>
     <string name="tracker_spotify">اسپوتیفای</string>
@@ -52,39 +50,32 @@
     <string name="tracker_google">گوگل، فیسبوک و تبلیغات</string>
 
     <string name="title_github">سورس‌کد در گیت‌هاب</string>
-    <string name="desc_github">مشاهده مخزن، ستاره دادن و مشارکت در توسعه GhostShare</string>
+    <string name="desc_github">مشاهده مخزن، ستاره دادن و مشارکت در توسعه &#x2066;GhostShare&#x2069;</string>
     <string name="github_repo_tag">BS1388 / GhostShare</string>
-    <string name="xposed_description">پارامترهای ردیابی (utm_*، igsh، si، fbclid، gclid و ...) را به‌صورت خودکار از لینک‌های کپی‌شده در کل سیستم حذف می‌کند.</string>
+    <string name="xposed_description">پارامترهای ردیابی (&#x2066;utm_*&#x2069;، &#x2066;igsh&#x2069;، &#x2066;si&#x2069;، &#x2066;fbclid&#x2069;، &#x2066;gclid&#x2069; و ...) را به‌صورت خودکار از لینک‌های کپی‌شده در کل سیستم حذف می‌کند.</string>
 
     <string name="title_advanced_settings">تنظیمات پیشرفته</string>
-    <string name="desc_advanced_settings">قوانین هر برنامه، پارامترها، استثناها و پشتیبان JSON</string>
+    <string name="desc_advanced_settings">قوانین هر برنامه، پارامترها، استثناها و پشتیبان &#x2066;JSON&#x2069;</string>
     <string name="title_section_per_app">تنظیمات هر برنامه</string>
     <string name="title_per_app_enable">فعال‌سازی برای برنامه‌های انتخابی</string>
     <string name="desc_per_app_enable">فقط لینک‌هایی که از برنامه‌های انتخاب‌شده کپی می‌شوند پاک‌سازی می‌شوند و بقیه‌ی برنامه‌ها دست‌نخورده می‌مانند.</string>
-    <string name="title_bypass_mode">حالت عبور (Bypass)</string>
+    <string name="title_bypass_mode">حالت عبور (&#x2066;Bypass&#x2069;)</string>
     <string name="desc_bypass_mode">لینک‌هایی که از برنامه‌های انتخاب‌شده کپی می‌شوند هرگز پاک‌سازی نمی‌شوند و بقیه مثل قبل کار می‌کنند.</string>
     <string name="label_choose_apps">انتخاب برنامه‌ها</string>
     <string name="label_no_apps_selected">هیچ برنامه‌ای انتخاب نشده</string>
     <string name="fmt_apps_selected">%d برنامه</string>
     <string name="title_section_links">لینک‌ها</string>
     <string name="title_redirect">باز کردن لینک‌های ریدایرکت</string>
-    <string name="desc_redirect">لینک‌های واسطه مثل l.facebook.com یا google.com/url را با آدرس واقعی مقصد جایگزین می‌کند.</string>
-
-    <string name="title_clean_shared_links">پاک‌سازی لینک‌های اشتراک‌گذاری‌شده</string>
-    <string name="desc_clean_shared_links">وقتی از دکمه‌ی اشتراک‌گذاری یک برنامه استفاده می‌کنید، لینک‌ها را هم پیش از رسیدن به برنامه‌ی مقصد پاک‌سازی می‌کند. همان قوانین و تنظیمات هر برنامه که برای لینک‌های کپی‌شده اعمال می‌شود.</string>
-=======
-    <string name="title_resolve_short_links">باز کردن لینک‌های کوتاه اشتراک‌گذاری</string>
-    <string name="desc_resolve_short_links">لینک‌هایی مثل instagram.com/share/… را که شناسه‌ی ردیابی در خود آدرس است، به لینک واقعی پست تبدیل می‌کند. برای هر لینک یک درخواست شبکه ارسال می‌شود و کلیپ‌بورد کمی بعد از کپی به‌روز می‌شود.</string>
-
+    <string name="desc_redirect">لینک‌های واسطه مثل &#x2066;l.facebook.com&#x2069; یا &#x2066;google.com/url&#x2069; را با آدرس واقعی مقصد جایگزین می‌کند.</string>
     <string name="title_section_data">پارامترها و استثناها</string>
     <string name="title_my_parameters">پارامترهای من</string>
     <string name="desc_my_parameters">پارامترهای رهگیری پاک‌شونده را ببینید، اضافه یا حذف کنید</string>
     <string name="title_exceptions">سایت‌های استثنا</string>
     <string name="desc_exceptions">لینک‌های این سایت‌ها هرگز تغییر نمی‌کنند</string>
     <string name="title_section_backup">پشتیبان‌گیری</string>
-    <string name="title_export_json">دریافت فایل JSON</string>
+    <string name="title_export_json">دریافت فایل &#x2066;JSON&#x2069;</string>
     <string name="desc_export_json">ذخیره‌ی پارامترها و استثناها در یک فایل</string>
-    <string name="title_import_json">وارد کردن فایل JSON</string>
+    <string name="title_import_json">وارد کردن فایل &#x2066;JSON&#x2069;</string>
     <string name="desc_import_json">بارگذاری پارامترها و استثناها از یک فایل</string>
     <string name="cd_back">بازگشت</string>
     <string name="cd_remove">حذف</string>
@@ -105,14 +96,14 @@
     <string name="label_custom">سفارشی</string>
     <string name="btn_add_parameter">افزودن پارامتر</string>
     <string name="title_add_parameter">افزودن پارامتر</string>
-    <string name="hint_parameter_name">نام پارامتر (مثلاً utm_source)</string>
-    <string name="note_parameter_wildcard">برای تطبیق پیشوند در انتها * بگذارید؛ مثلاً utm_*</string>
+    <string name="hint_parameter_name">نام پارامتر (مثلاً &#x2066;utm_source&#x2069;)</string>
+    <string name="note_parameter_wildcard">برای تطبیق پیشوند در انتها * بگذارید؛ مثلاً &#x2066;utm_*&#x2069;</string>
     <string name="msg_invalid_parameter">یک نام پارامتر معتبر وارد کنید</string>
     <string name="msg_already_exists">قبلاً در فهرست هست</string>
     <string name="title_restore_defaults">بازگردانی پیش‌فرض‌ها؟</string>
     <string name="msg_restore_defaults">پارامترهایی که اضافه یا حذف کرده‌اید به فهرست پیش‌فرض برمی‌گردند.</string>
     <string name="msg_restore_exceptions">همه‌ی وب‌سایت‌هایی که اضافه کرده‌اید از فهرست استثناها حذف می‌شوند و فهرست به حالت پیش‌فرض (خالی) برمی‌گردد.</string>
-    <string name="msg_restore_site_rules">قانون‌هایی که ساخته‌اید حذف می‌شوند و فقط قانون پیش‌فرض برمی‌گردد: حذف همه‌ی پارامترهای اینستاگرام (به‌جز img_index).</string>
+    <string name="msg_restore_site_rules">قانون‌هایی که ساخته‌اید حذف می‌شوند و فقط قانون پیش‌فرض برمی‌گردد: حذف همه‌ی پارامترهای اینستاگرام (به‌جز &#x2066;img_index&#x2069;).</string>
     <string name="label_no_results">نتیجه‌ای نیست</string>
     <string name="label_empty_list">هنوز چیزی اضافه نشده</string>
     <string name="title_add_domain">افزودن وب‌سایت</string>
@@ -126,7 +117,7 @@
     <string name="msg_export_failed">ذخیره‌ی فایل انجام نشد</string>
     <string name="msg_import_done">%1$d مورد وارد شد</string>
     <string name="msg_import_skipped">%1$d مورد نامعتبر نادیده گرفته شد</string>
-    <string name="err_import_not_json">این فایل JSON معتبر نیست</string>
+    <string name="err_import_not_json">این فایل &#x2066;JSON&#x2069; معتبر نیست</string>
     <string name="err_import_structure">ساختار فایل با فرمت مورد انتظار مطابقت ندارد</string>
     <string name="err_import_version">نسخه‌ی فایل پشتیبانی نمی‌شود</string>
     <string name="err_import_read">خواندن فایل انجام نشد</string>
@@ -141,12 +132,12 @@
     <string name="title_add_source">افزودن منبع دلخواه</string>
     <string name="hint_source_name">نام (اختیاری)</string>
     <string name="hint_source_url">لینک فایل لیست</string>
-    <string name="note_source_url_params">لینک مستقیم https یا لینک فایل گیت‌هاب. هر پارامتر در یک خط، یا لیست AdGuard / ClearURLs.</string>
-    <string name="note_source_url_exceptions">لینک مستقیم https یا لینک فایل گیت‌هاب. هر وب‌سایت در یک خط.</string>
+    <string name="note_source_url_params">لینک مستقیم &#x2066;https&#x2069; یا لینک فایل گیت‌هاب. هر پارامتر در یک خط، یا لیست &#x2066;AdGuard&#x2069; / &#x2066;ClearURLs&#x2069;.</string>
+    <string name="note_source_url_exceptions">لینک مستقیم &#x2066;https&#x2069; یا لینک فایل گیت‌هاب. هر وب‌سایت در یک خط.</string>
     <string name="title_update_site_rules">به‌روزرسانی قانون‌های سایت</string>
     <string name="desc_update_site_rules">روی یک منبع بزنید تا جدیدترین قانون‌های سایت دریافت شود. موارد جدید به قانون‌های شما اضافه می‌شوند و قانون‌هایی که حذف کرده‌اید ممکن است دوباره برگردند.</string>
-    <string name="note_source_url_site_rules">لینک مستقیم https یا لینک فایل گیت‌هاب به یک فایل JSON از قانون‌های سایت.</string>
-    <string name="msg_invalid_source_url">یک لینک https معتبر وارد کنید</string>
+    <string name="note_source_url_site_rules">لینک مستقیم &#x2066;https&#x2069; یا لینک فایل گیت‌هاب به یک فایل &#x2066;JSON&#x2069; از قانون‌های سایت.</string>
+    <string name="msg_invalid_source_url">یک لینک &#x2066;https&#x2069; معتبر وارد کنید</string>
     <string name="title_remove_source">حذف منبع؟</string>
     <string name="msg_remove_source">%1$s از فهرست حذف می‌شود. موارد اضافه‌شده‌ی قبلی‌اش می‌مانند.</string>
     <string name="cd_move_up">انتقال به بالا</string>
@@ -166,7 +157,7 @@
     <string name="title_edit_site_rule">ویرایش قانون سایت</string>
     <string name="label_rule_keep">همیشه نگه‌دار (با کاما جدا کنید)</string>
     <string name="label_rule_strip">اضافه‌تر حذف کن (با کاما جدا کنید)</string>
-    <string name="note_rule_params">برای تطبیق پیشوند در انتها * بگذارید؛ مثلاً utm_*. فقط * یعنی حذف همه‌ی پارامترهای این سایت.</string>
+    <string name="note_rule_params">برای تطبیق پیشوند در انتها * بگذارید؛ مثلاً &#x2066;utm_*&#x2069;. فقط * یعنی حذف همه‌ی پارامترهای این سایت.</string>
     <string name="msg_rule_empty">حداقل یکی از دو فهرست را پر کنید</string>
     <string name="fmt_rule_keep">نگه‌دار: %1$s</string>
     <string name="fmt_rule_strip">حذف: %1$s</string>
@@ -175,17 +166,17 @@
     <string name="btn_got_it">متوجه شدم</string>
     <string name="title_site_rules_help">راهنمای قانون‌های سایت</string>
     <string name="help_rules_what_title">قانون سایت چیست؟</string>
-    <string name="help_rules_what_body">پارامتر بخشی از لینک است که بعد از ? می‌آید؛ مثلاً در site.com/page?id=5 همین id=5 یک پارامتر است. با قانون سایت مشخص می‌کنید روی یک وب‌سایت خاص کدام پارامترها بمانند و کدام حذف شوند.\nقانون روی زیردامنه‌ها هم اعمال می‌شود؛ مثلاً قانون instagram.com روی www.instagram.com هم کار می‌کند.</string>
+    <string name="help_rules_what_body">پارامتر بخشی از لینک است که بعد از ? می‌آید؛ مثلاً در &#x2066;site.com/page?id=5&#x2069; همین &#x2066;id=5&#x2069; یک پارامتر است. با قانون سایت مشخص می‌کنید روی یک وب‌سایت خاص کدام پارامترها بمانند و کدام حذف شوند.\nقانون روی زیردامنه‌ها هم اعمال می‌شود؛ مثلاً قانون &#x2066;instagram.com&#x2069; روی &#x2066;www.instagram.com&#x2069; هم کار می‌کند.</string>
     <string name="help_rules_fields_title">فیلدها</string>
-    <string name="help_rules_fields_body">• دامنه: فقط نام سایت، مثل instagram.com. اگر کل لینک را بنویسید، نام سایت از آن جدا می‌شود.\n• همیشه نگه‌دار: پارامترهایی که هرگز نباید حذف شوند.\n• اضافه‌تر حذف کن: پارامترهایی که فقط روی این سایت باید حذف شوند.\n• نام‌ها را با کاما جدا کنید. حداقل یکی از دو فهرست باید پر باشد.</string>
+    <string name="help_rules_fields_body">• دامنه: فقط نام سایت، مثل &#x2066;instagram.com&#x2069;. اگر کل لینک را بنویسید، نام سایت خودکار از آن جدا می‌شود.\n• همیشه نگه‌دار: پارامترهایی که هرگز نباید حذف شوند.\n• اضافه‌تر حذف کن: پارامترهایی که فقط روی این سایت باید حذف شوند.\n• نام‌ها را با کاما جدا کنید. حداقل یکی از دو فهرست باید پر باشد.\n• برای تغییر هر قانون از دکمه‌ی ویرایش استفاده کنید، موارد مهم را پین کنید تا بالای فهرست بمانند، یا با نگه‌داشتن روی یک ردیف حالت انتخاب چندتایی را برای پین، برداشتن پین یا حذف گروهی باز کنید.</string>
     <string name="help_rules_star_title">علامت ستاره (*) یعنی چه؟</string>
-    <string name="help_rules_star_body">ستاره یعنی «هر متنی». سه حالت دارد:\n\n۱. ستاره در انتهای یک نام: یعنی هر پارامتری که با آن متن شروع شود.\nمثال: اگر utm_* بنویسید، همه‌ی این‌ها حذف می‌شوند: utm_source، utm_medium، utm_campaign\n\n۲. ستاره تنها در «اضافه‌تر حذف کن»: یعنی همه‌ی پارامترهای این سایت.\nمثال: site.com/post?a=1&amp;b=2 تبدیل می‌شود به site.com/post\n\n۳. ستاره تنها در «همیشه نگه‌دار»: یعنی روی این سایت هیچ پارامتری حذف نشود.\n\nترکیب پرکاربرد: در «اضافه‌تر حذف کن» ستاره بگذارید و در «همیشه نگه‌دار» فقط پارامترهای لازم را بنویسید. همه‌ی پارامترها حذف می‌شوند، به‌جز آن‌هایی که نوشته‌اید.\nمثال: نگه‌دار id و حذف * ، پس site.com/post?id=5&amp;x=1 تبدیل می‌شود به site.com/post?id=5\n\nتوجه: ستاره فقط در انتهای نام کار می‌کند؛ utm_* درست است ولی *_source یا a*b کار نمی‌کند. در صفحه‌ی «پارامترهای من» هم ستاره تنها پذیرفته نمی‌شود.</string>
+    <string name="help_rules_star_body">ستاره یعنی «هر متنی». سه حالت دارد:\n\n۱. ستاره در انتهای یک نام: یعنی هر پارامتری که با آن متن شروع شود.\nمثال: اگر &#x2066;utm_*&#x2069; بنویسید، همه‌ی این‌ها حذف می‌شوند: &#x2066;utm_source&#x2069;، &#x2066;utm_medium&#x2069;، &#x2066;utm_campaign&#x2069;\n\n۲. ستاره تنها در «اضافه‌تر حذف کن»: یعنی همه‌ی پارامترهای این سایت.\nمثال: &#x2066;site.com/post?a=1&amp;b=2&#x2069; تبدیل می‌شود به &#x2066;site.com/post&#x2069;\n\n۳. ستاره تنها در «همیشه نگه‌دار»: یعنی روی این سایت هیچ پارامتری حذف نشود.\n\nترکیب پرکاربرد: در «اضافه‌تر حذف کن» ستاره بگذارید و در «همیشه نگه‌دار» فقط پارامترهای لازم را بنویسید. همه‌ی پارامترها حذف می‌شوند، به‌جز آن‌هایی که نوشته‌اید.\nمثال: نگه‌دار &#x2066;id&#x2069; و حذف * ، پس &#x2066;site.com/post?id=5&amp;x=1&#x2069; تبدیل می‌شود به &#x2066;site.com/post?id=5&#x2069;\n\nتوجه: ستاره فقط در انتهای نام کار می‌کند؛ &#x2066;utm_*&#x2069; درست است ولی &#x2066;*_source&#x2069; یا &#x2066;a*b&#x2069; کار نمی‌کند. در صفحه‌ی «پارامترهای من» هم ستاره تنها پذیرفته نمی‌شود.</string>
     <string name="help_rules_priority_title">اولویت‌ها</string>
     <string name="help_rules_priority_body">۱. «همیشه نگه‌دار» از همه قوی‌تر است.\n۲. بعد از آن «اضافه‌تر حذف کن» همین سایت.\n۳. در آخر فهرست پارامترهای کلی برنامه.\nاگر سایت در «سایت‌های استثنا» باشد، هیچ قانونی روی آن اجرا نمی‌شود.</string>
     <string name="help_rules_example_title">مثال: اینستاگرام</string>
-    <string name="help_rules_example_body">دامنه: instagram.com\nهمیشه نگه‌دار: img_index\nاضافه‌تر حذف کن: *\n\nنتیجه: همه‌ی پارامترهای تصادفی مثل igsh و srtk حذف می‌شوند، اما شماره‌ی اسلاید پست (img_index) می‌ماند.</string>
+    <string name="help_rules_example_body">دامنه: &#x2066;instagram.com&#x2069;\nهمیشه نگه‌دار: &#x2066;img_index&#x2069;\nاضافه‌تر حذف کن: *\n\nنتیجه: همه‌ی پارامترهای تصادفی مثل &#x2066;igsh&#x2069; و &#x2066;srtk&#x2069; حذف می‌شوند، اما شماره‌ی اسلاید پست (&#x2066;img_index&#x2069;) می‌ماند.</string>
     <string name="help_rules_test_title">چطور مطمئن شوم؟</string>
-    <string name="help_rules_test_body">از صفحه‌ی «تست لینک» استفاده کنید: لینک را بچسبانید تا ببینید دقیقاً چه چیزی حذف می‌شود.</string>
+    <string name="help_rules_test_body">از صفحه‌ی «تست لینک» استفاده کنید: هر لینکی را بچسبانید تا دقیقاً ببینید چه پارامترهایی حذف می‌شوند و آیا لینک ریدایرکت یا لینک کوتاه &#x2066;/share/&#x2069; اینستاگرام (در صورت روشن بودن) باز می‌شود.</string>
     <string name="btn_save">ذخیره</string>
     <string name="title_link_test">تست لینک</string>
     <string name="desc_link_test">لینک را بچسبانید و ببینید دقیقاً چه چیزی حذف می‌شود</string>
@@ -197,55 +188,87 @@
     <string name="msg_test_excluded">این وب‌سایت در فهرست استثناهاست و لینک بدون تغییر می‌ماند</string>
     <string name="msg_test_nothing">چیزی برای حذف نیست: این لینک پارامتر رهگیری ندارد</string>
     <string name="label_redirect_replaced">لینک ریدایرکت با آدرس واقعی مقصد جایگزین شد</string>
-    <string name="label_short_link_resolved">لینک کوتاه اشتراک‌گذاری به لینک واقعی پست تبدیل شد</string>
-    <string name="msg_test_resolving">در حال باز کردن لینک کوتاه…</string>
-    <string name="msg_test_resolve_failed">لینک کوتاه باز نشد (اتصال برقرار نیست، یا لینک نامعتبر یا منقضی است).</string>
-    <string name="msg_test_short_link_off">این یک لینک کوتاه اشتراک‌گذاری است. برای پاک‌سازی آن، گزینه‌ی «باز کردن لینک‌های کوتاه اشتراک‌گذاری» را (در بخش باز کردن لینک‌های ریدایرکت) روشن کنید.</string>
-    <string name="label_url_fragment">بخش fragment آدرس (بعد از #)</string>
+    <string name="label_url_fragment">بخش &#x2066;fragment&#x2069; آدرس (بعد از #)</string>
     <string name="cd_paste">چسباندن</string>
     <string name="cd_clear">پاک کردن</string>
     <string name="tile_state_on">روشن</string>
     <string name="tile_state_off">خاموش</string>
-    <string name="desc_redirect_rules_screen">هر قانون یک عبارت منظم (regex) است که مقصد واقعی را از داخل لینک واسطه پیدا می‌کند. باید با ^http شروع شود و دور آدرس مقصد یک گروه (capture group) داشته باشد.</string>
+    <string name="desc_redirect_rules_screen">هر قانون یک عبارت منظم (&#x2066;regex&#x2069;) است که مقصد واقعی را از داخل لینک واسطه پیدا می‌کند. باید با &#x2066;^http&#x2069; شروع شود و دور آدرس مقصد یک گروه (&#x2066;capture&#x2069; &#x2066;group&#x2069;) داشته باشد.</string>
     <string name="title_add_redirect_rule">افزودن قانون</string>
-    <string name="hint_redirect_rule">عبارت منظم (regex)</string>
-    <string name="note_redirect_rule">مثال: ^https?://l\.example\.com/\?u=([^&amp;]+)</string>
-    <string name="msg_invalid_redirect_rule">قانون باید با ^http شروع شود، یک regex معتبر باشد و یک گروه (capture group) داشته باشد.</string>
+    <string name="hint_redirect_rule">عبارت منظم (&#x2066;regex&#x2069;)</string>
+    <string name="note_redirect_rule">مثال: &#x2066;^https?://l\.example\.com/\?u=([^&amp;]+)&#x2069;</string>
+    <string name="msg_invalid_redirect_rule">قانون باید با &#x2066;^http&#x2069; شروع شود، یک &#x2066;regex&#x2069; معتبر باشد و یک گروه (&#x2066;capture&#x2069; &#x2066;group&#x2069;) داشته باشد.</string>
     <string name="msg_restore_redirect_rules">همه‌ی قانون‌هایی که اضافه کرده‌اید حذف می‌شوند و فهرست به قانون‌های پیش‌فرض برمی‌گردد.</string>
     <string name="title_update_redirects">به‌روزرسانی قوانین ریدایرکت</string>
     <string name="desc_update_redirects">روی یک منبع بزنید تا آخرین قوانینش دریافت و به فهرست شما اضافه شود.</string>
-    <string name="note_source_url_redirects">لینک مستقیم https یا لینک فایل گیت‌هاب. هر خط یک قانون، یا فایل data.min.json پروژه‌ی ClearURLs.</string>
+    <string name="note_source_url_redirects">لینک مستقیم &#x2066;https&#x2069; یا لینک فایل گیت‌هاب. هر خط یک قانون، یا فایل &#x2066;data.min.json&#x2069; پروژه‌ی &#x2066;ClearURLs&#x2069;.</string>
     <string name="title_params_help">راهنمای پارامترها</string>
     <string name="help_params_what_title">پارامتر چیست؟</string>
-    <string name="help_params_what_body">پارامتر بخشی از لینک است که بعد از ? می‌آید؛ مثلاً در site.com/page?utm_source=twitter همین utm_source=twitter یک پارامتر است. هر پارامتری که در این فهرست باشد، از لینک همه‌ی وب‌سایت‌ها حذف می‌شود.</string>
+    <string name="help_params_what_body">پارامتر بخشی از لینک است که بعد از ? می‌آید؛ مثلاً در &#x2066;site.com/page?utm_source=twitter&#x2069; همین &#x2066;utm_source=twitter&#x2069; یک پارامتر است. هر پارامتری که در این فهرست باشد، از لینک همه‌ی وب‌سایت‌ها حذف می‌شود.</string>
     <string name="help_params_add_title">افزودن پارامتر</string>
-    <string name="help_params_add_body">• هر بار یک نام بنویسید، مثلاً fbclid.\n• به بزرگی و کوچکی حروف حساس نیست.\n• ستاره (*) در انتهای نام یعنی «هر چیزی که با این متن شروع شود». مثلاً utm_* همه‌ی utm_source، utm_medium، utm_campaign و مشابه‌ها را حذف می‌کند.\n• ستاره‌ی تنها اینجا مجاز نیست. برای حذف همه‌ی پارامترهای یک سایت از «قانون‌های سایت» استفاده کنید.</string>
+    <string name="help_params_add_body">• هر بار یک نام بنویسید، مثلاً &#x2066;fbclid&#x2069;.\n• به بزرگی و کوچکی حروف حساس نیست.\n• ستاره (*) در انتهای نام یعنی «هر چیزی که با این متن شروع شود». مثلاً &#x2066;utm_*&#x2069; همه‌ی &#x2066;utm_source&#x2069;، &#x2066;utm_medium&#x2069;، &#x2066;utm_campaign&#x2069; و مشابه‌ها را حذف می‌کند.\n• ستاره‌ی تنها اینجا مجاز نیست. برای حذف همه‌ی پارامترهای یک سایت از «قانون‌های سایت» استفاده کنید.\n• برای تغییر هر پارامتر از دکمه‌ی ویرایش استفاده کنید، موارد مهم را پین کنید تا بالای فهرست بمانند، یا با نگه‌داشتن روی یک ردیف حالت انتخاب چندتایی را برای پین، برداشتن پین یا حذف گروهی باز کنید.</string>
     <string name="help_params_delete_title">حذف پارامتر</string>
-    <string name="help_params_delete_body">با حذف یک پارامتر، برنامه دیگر آن را پاک نمی‌کند و به‌روزرسانی از اینترنت هم آن را دوباره اضافه نمی‌کند.\nاگر یک نام دقیق را حذف کنید، حتی وقتی نامی با ستاره مثل utm_* با آن جور باشد هم باقی می‌ماند.</string>
+    <string name="help_params_delete_body">با حذف یک پارامتر، برنامه دیگر آن را پاک نمی‌کند و به‌روزرسانی از اینترنت هم آن را دوباره اضافه نمی‌کند.\nاگر یک نام دقیق را حذف کنید، حتی وقتی نامی با ستاره مثل &#x2066;utm_*&#x2069; با آن جور باشد هم باقی می‌ماند.</string>
     <string name="help_params_update_title">به‌روزرسانی و بازگردانی</string>
-    <string name="help_params_update_body">• دکمه‌ی به‌روزرسانی فهرست‌های آنلاین (GhostShare، AdGuard، ClearURLs) را می‌گیرد و فقط نام‌های تازه را اضافه می‌کند.\n• نام‌هایی که اغلب لینک را خراب می‌کنند، مثل id و q و v و p، وقتی از فهرست آنلاین بیایند نادیده گرفته می‌شوند.\n• دکمه‌ی بازگردانی فهرست پیش‌فرض را برمی‌گرداند و اضافه‌ها و حذف‌های شما را پاک می‌کند.</string>
+    <string name="help_params_update_body">• دکمه‌ی به‌روزرسانی فهرست‌های آنلاین (&#x2066;GhostShare&#x2069;، &#x2066;AdGuard&#x2069;، &#x2066;ClearURLs&#x2069;) و منابع دلخواه شما را می‌گیرد و فقط نام‌های تازه را اضافه می‌کند.\n• منابع پیش‌فرض برنامه قابل ویرایش یا حذف نیستند، اما منابع دلخواهی که خودتان اضافه می‌کنید قابل ویرایش، حذف و جابه‌جایی هستند.\n• نام‌هایی که اغلب لینک را خراب می‌کنند، مثل &#x2066;id&#x2069; و &#x2066;q&#x2069; و &#x2066;v&#x2069; و &#x2066;p&#x2069;، وقتی از فهرست آنلاین بیایند نادیده گرفته می‌شوند.\n• دکمه‌ی بازگردانی فهرست پیش‌فرض (شامل &#x2066;googsrc&#x2069; و &#x2066;bqrl&#x2069;) را برمی‌گرداند و اضافه‌ها و حذف‌های شما را پاک می‌کند.</string>
     <string name="help_params_priority_title">اولویت‌ها</string>
-    <string name="help_params_priority_body">۱. سایت‌های استثنا: هیچ چیزی در آن‌ها تغییر نمی‌کند.\n۲. قانون‌های سایت می‌توانند یک پارامتر را روی یک سایت نگه دارند.\n۳. این فهرست روی همه‌ی لینک‌های دیگر اعمال می‌شود.\nپارامترهای مهم یوتیوب (v، t، start، list، index) همیشه محافظت می‌شوند.</string>
+    <string name="help_params_priority_body">۱. سایت‌های استثنا: هیچ چیزی در آن‌ها تغییر نمی‌کند.\n۲. قانون‌های سایت می‌توانند یک پارامتر را روی یک سایت خاص نگه دارند یا حذف کنند.\n۳. این فهرست روی همه‌ی لینک‌های دیگر در پاک‌سازی کلیپ‌بورد، باز کردن لینک‌های کوتاه &#x2066;/share/&#x2069; اینستاگرام و پاک‌سازی متن‌های اشتراکی (در صورت روشن بودن) اعمال می‌شود.\nپارامترهای مهم یوتیوب (&#x2066;v&#x2069;، &#x2066;t&#x2069;، &#x2066;start&#x2069;، &#x2066;list&#x2069;، &#x2066;index&#x2069;) همیشه محافظت می‌شوند.</string>
     <string name="title_exceptions_help">راهنمای سایت‌های استثنا</string>
     <string name="help_exc_what_title">سایت استثنا چیست؟</string>
-    <string name="help_exc_what_body">وب‌سایتی که در این فهرست باشد کاملاً دست‌نخورده می‌ماند: لینک‌هایش پاک‌سازی نمی‌شوند و لینک‌های واسطه‌اش باز نمی‌شوند. زیردامنه‌ها هم شامل می‌شوند؛ مثلاً example.com برای www.example.com و app.example.com هم کار می‌کند.</string>
+    <string name="help_exc_what_body">وب‌سایتی که در این فهرست باشد کاملاً دست‌نخورده می‌ماند: لینک‌هایش در پاک‌سازی کلیپ‌بورد، باز کردن ریدایرکت‌ها، باز کردن لینک‌های کوتاه &#x2066;/share/&#x2069; اینستاگرام و پاک‌سازی متن‌های اشتراکی نادیده گرفته می‌شوند. زیردامنه‌ها هم شامل می‌شوند؛ مثلاً &#x2066;example.com&#x2069; برای &#x2066;www.example.com&#x2069; و &#x2066;app.example.com&#x2069; هم کار می‌کند.</string>
     <string name="help_exc_add_title">افزودن سایت</string>
-    <string name="help_exc_add_body">فقط نام سایت را بنویسید، مثل example.com. اگر کل لینک را بچسبانید، نام سایت خودکار از آن جدا می‌شود.</string>
+    <string name="help_exc_add_body">• فقط نام سایت را بنویسید، مثل &#x2066;example.com&#x2069;. اگر کل لینک را بچسبانید، نام سایت خودکار از آن جدا می‌شود.\n• برای تغییر هر مورد از دکمه‌ی ویرایش استفاده کنید، سایت‌های مهم را پین کنید تا بالای فهرست بمانند، یا با نگه‌داشتن روی یک ردیف حالت انتخاب چندتایی را برای پین، برداشتن پین یا حذف گروهی باز کنید.</string>
     <string name="help_exc_when_title">کِی از آن استفاده کنم؟</string>
     <string name="help_exc_when_body">وقتی یک سایت بعد از پاک‌سازی کار نمی‌کند، مثلاً صفحه‌های ورود، صفحه‌های پرداخت یا لینک‌های دانلود یک‌بارمصرف که پارامترهایشان باید بماند.</string>
     <string name="help_exc_priority_title">اولویت‌ها</string>
-    <string name="help_exc_priority_body">این فهرست اول از همه بررسی می‌شود، قبل از قانون‌های سایت، پارامترها و قوانین ریدایرکت. اگر لینکی استثنا باشد، هیچ چیز دیگری روی آن اعمال نمی‌شود.</string>
+    <string name="help_exc_priority_body">این فهرست اول از همه بررسی می‌شود؛ پیش از قانون‌های سایت، پارامترها، قوانین ریدایرکت، باز کردن لینک کوتاه و پاک‌سازی متن‌های اشتراکی. اگر دامنه‌ی لینکی استثنا باشد، هیچ تغییری روی آن اعمال نمی‌شود.</string>
     <string name="help_exc_update_title">به‌روزرسانی و بازگردانی</string>
-    <string name="help_exc_update_body">دکمه‌ی به‌روزرسانی سایت‌ها را از فهرست آنلاین اضافه می‌کند. دکمه‌ی بازگردانی این فهرست را خالی می‌کند.</string>
+    <string name="help_exc_update_body">دکمه‌ی به‌روزرسانی سایت‌ها را از منابع آنلاین پیش‌فرض و دلخواه اضافه می‌کند (منابع پیش‌فرض قابل ویرایش یا حذف نیستند، اما منابع دلخواه قابل ویرایش، حذف و جابه‌جایی هستند). دکمه‌ی بازگردانی این فهرست را خالی می‌کند.</string>
     <string name="title_redirect_help">راهنمای لینک‌های ریدایرکت</string>
     <string name="help_redir_what_title">لینک ریدایرکت چیست؟</string>
-    <string name="help_redir_what_body">بعضی برنامه‌ها لینک واسطه می‌فرستند، مثل l.facebook.com/l.php?u=… یا google.com/url?q=…. این لینک‌ها قبل از رسیدن به صفحه‌ی اصلی از یک ردیاب رد می‌شوند. وقتی این قابلیت روشن باشد، برنامه مقصد واقعی را پیدا می‌کند، پاک‌سازی‌اش می‌کند و به‌جای لینک واسطه همان را برمی‌گرداند.</string>
+    <string name="help_redir_what_body">بعضی برنامه‌ها لینک واسطه می‌فرستند، مثل &#x2066;l.facebook.com/l.php?u=&#x2069;… یا &#x2066;google.com/url?q=&#x2069;…. این لینک‌ها قبل از رسیدن به صفحه‌ی اصلی از یک ردیاب رد می‌شوند. وقتی این قابلیت روشن باشد، برنامه مقصد واقعی را پیدا می‌کند، پاک‌سازی‌اش می‌کند و به‌جای لینک واسطه همان را برمی‌گرداند.</string>
     <string name="help_redir_switch_title">سوییچ</string>
-    <string name="help_redir_switch_body">سوییچ بالای صفحه این قابلیت را روشن یا خاموش می‌کند. وقتی خاموش باشد، لینک‌های واسطه هرگز باز نمی‌شوند و فقط پاک‌سازی می‌شوند. قانون‌های شما ذخیره می‌مانند.</string>
+    <string name="help_redir_switch_body">• سوییچ بالای صفحه این قابلیت را روشن یا خاموش می‌کند و قانون‌های شما را ذخیره نگه می‌دارد.\n• برای تغییر هر قانون از دکمه‌ی ویرایش استفاده کنید، قانون‌های مهم را پین کنید تا بالای فهرست بمانند، یا با نگه‌داشتن روی یک ردیف حالت انتخاب چندتایی را برای پین، برداشتن پین یا حذف گروهی باز کنید.</string>
+    <string name="help_redir_short_title">لینک‌های کوتاه &#x2066;/share/&#x2069; اینستاگرام</string>
+    <string name="help_redir_short_body">سوییچ «باز کردن لینک‌های کوتاه &#x2066;/share/&#x2069; اینستاگرام» (به‌صورت پیش‌فرض خاموش) مستقیماً در تنظیمات پیشرفته ← بخش لینک‌ها قرار دارد و داخل این صفحه نیست.\n• هنگام روشن بودن، &#x2066;GhostShare&#x2069; یک درخواست سبک &#x2066;HTTPS HEAD&#x2069; بدون کوکی می‌فرستد تا آدرس واقعی پست یا ریلز را پیدا کند (و اگر به صفحه‌ی ورود هدایت شد، آدرس مقصد را از پارامتر &#x2066;next&#x2069; استخراج می‌کند) و سپس ردیاب‌های پنهان مثل &#x2066;igsh&#x2069; و &#x2066;bqrl&#x2069; را پاک می‌کند.\n• این کار در پس‌زمینه و بدون معطلی کلیپ‌بورد انجام می‌شود، اگر متن تازه‌ای کپی کرده باشید آن را بازنویسی نمی‌کند و لینک اصلی را برای دکمه‌ی بازگردانی حفظ می‌کند.</string>
     <string name="help_redir_rule_title">قانون چیست؟</string>
-    <string name="help_redir_rule_body">هر قانون یک عبارت منظم (regex) است که مقصد را از داخل لینک واسطه پیدا می‌کند.\n• باید با ^http شروع شود.\n• باید دور آدرس مقصد یک گروه داخل پرانتز داشته باشد.\n• مثال: ^https?://l\\.example\\.com/\\?u=([^&amp;]+)\nمقصد از گروه اول خوانده می‌شود.</string>
+    <string name="help_redir_rule_body">هر قانون یک عبارت منظم (&#x2066;regex&#x2069;) است که مقصد را از داخل لینک واسطه پیدا می‌کند.\n• باید با &#x2066;^http&#x2069; شروع شود.\n• باید دور آدرس مقصد یک گروه داخل پرانتز داشته باشد.\n• مثال: &#x2066;^https?://l\\.example\\.com/\\?u=([^&amp;]+)&#x2069;\nمقصد از گروه اول خوانده می‌شود.</string>
     <string name="help_redir_safety_title">ایمنی</string>
     <string name="help_redir_safety_body">• قانون نامعتبر هنگام افزودن رد می‌شود و هنگام به‌روزرسانی نادیده گرفته می‌شود.\n• همه‌ی قانون‌ها روی هم برای هر لینک ۴۰ میلی‌ثانیه وقت دارند، پس یک قانون بد هرگز گوشی را قفل نمی‌کند.\n• لینک‌های واسطه‌ی تودرتو تا ۳ سطح باز می‌شوند.</string>
     <string name="help_redir_update_title">به‌روزرسانی و بازگردانی</string>
-    <string name="help_redir_update_body">دکمه‌ی به‌روزرسانی قانون‌ها را از GhostShare و ClearURLs می‌گیرد و فقط تازه‌ها را اضافه می‌کند. دکمه‌ی بازگردانی قانون‌های پیش‌فرض را برمی‌گرداند و آن‌هایی که اضافه کرده‌اید را حذف می‌کند.</string>
+    <string name="help_redir_update_body">دکمه‌ی به‌روزرسانی قانون‌ها را از &#x2066;GhostShare&#x2069;، &#x2066;ClearURLs&#x2069; و منابع دلخواه شما می‌گیرد و فقط تازه‌ها را اضافه می‌کند (منابع پیش‌فرض قابل ویرایش یا حذف نیستند، اما منابع دلخواه قابل ویرایش، حذف و جابه‌جایی هستند). دکمه‌ی بازگردانی قانون‌های پیش‌فرض را برمی‌گرداند و موارد اضافه‌شده را حذف می‌کند.</string>
+    <string name="fmt_selected_count">%1$d مورد انتخاب شده</string>
+    <string name="cd_select_all">انتخاب همه</string>
+    <string name="cd_deselect_all">لغو انتخاب همه</string>
+    <string name="cd_pin">پین کردن</string>
+    <string name="cd_unpin">برداشتن پین</string>
+    <string name="label_pinned">پین‌شده</string>
+    <string name="title_delete_selected">حذف پارامترهای انتخاب‌شده؟</string>
+    <string name="msg_delete_selected">%1$d پارامتر انتخاب‌شده از فهرست حذف شوند؟</string>
+    <string name="btn_delete">حذف</string>
+    <string name="msg_pinned_count">%1$d مورد پین شد</string>
+    <string name="msg_unpinned_count">پین %1$d مورد برداشته شد</string>
+    <string name="msg_deleted_count">%1$d مورد حذف شد</string>
+    <string name="title_app_updates">بررسی آپدیت</string>
+    <string name="label_installed_version">نسخه فعلی</string>
+    <string name="label_latest_version">آخرین نسخه</string>
+    <string name="status_update_checking">در حال بررسی نسخه جدید در گیت‌هاب…</string>
+    <string name="status_update_available">آپدیت جدید منتشر شده است!</string>
+    <string name="status_update_up_to_date">برنامه به‌روز است</string>
+    <string name="status_update_error">بررسی آپدیت ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="label_release_notes">تغییرات نسخه جدید</string>
+    <string name="btn_check_updates">بررسی آپدیت</string>
+    <string name="btn_view_download_update">مشاهده و دریافت آپدیت</string>
+    <string name="title_delete_selected_items">حذف موارد انتخاب‌شده؟</string>
+    <string name="msg_delete_selected_items">%1$d مورد انتخاب‌شده از فهرست حذف شوند؟</string>
+    <string name="cd_edit">ویرایش</string>
+    <string name="title_edit_parameter">ویرایش پارامتر</string>
+    <string name="title_edit_domain">ویرایش سایت استثنا</string>
+    <string name="title_edit_redirect_rule">ویرایش قانون ریدایرکت</string>
+    <string name="title_edit_source">ویرایش منبع</string>
+    <string name="title_resolve_short_links">باز کردن لینک‌های کوتاه &#x2066;/share/&#x2069; اینستاگرام</string>
+    <string name="desc_resolve_short_links">لینک‌های کوتاه &#x2066;/share/&#x2069; اینستاگرام را با درخواست &#x2066;HTTPS&#x2069; بدون کوکی باز می‌کند تا ردیاب‌های پنهان حذف شوند؛ نیازمند اینترنت</string>
+    <string name="title_clean_shared_links">پاک‌سازی لینک در متن‌های اشتراکی</string>
+    <string name="desc_clean_shared_links">پارامترهای ردیابی لینک‌هایی را که از منوی اشتراک‌گذاری اندروید ارسال می‌شوند پاک می‌کند</string>
+    <string name="label_short_link_resolved">لینک کوتاه باز شد</string>
 </resources>

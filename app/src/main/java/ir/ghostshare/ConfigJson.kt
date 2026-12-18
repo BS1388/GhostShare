@@ -16,6 +16,8 @@ object ConfigJson {
         val exceptionDomains: Set<String>?,
         val siteRules: Map<String, SiteRule>?,
         val redirectRules: Set<String>?,
+        val resolveShortLinks: Boolean? = null,
+        val cleanSharedLinks: Boolean? = null,
         val skipped: Int
     ) {
         val total: Int
@@ -43,6 +45,8 @@ object ConfigJson {
         }
         root.put("site_rules", rules)
         root.put("redirect_rules", JSONArray(config.redirectRules.toList()))
+        root.put("resolve_short_links", config.resolveShortLinks)
+        root.put("clean_shared_links", config.cleanSharedLinks)
         return root.toString(2)
     }
 
@@ -131,7 +135,20 @@ object ConfigJson {
             redirectRules = ruleSet
         }
 
-        return ParseResult.Success(ImportData(parameters, domains, siteRules, redirectRules, skipped))
+        val resolveShortLinks = root.opt("resolve_short_links") as? Boolean
+        val cleanSharedLinks = root.opt("clean_shared_links") as? Boolean
+
+        return ParseResult.Success(
+            ImportData(
+                parameters = parameters,
+                exceptionDomains = domains,
+                siteRules = siteRules,
+                redirectRules = redirectRules,
+                resolveShortLinks = resolveShortLinks,
+                cleanSharedLinks = cleanSharedLinks,
+                skipped = skipped
+            )
+        )
     }
 
     private fun readNames(array: JSONArray?): Set<String> {
@@ -156,6 +173,8 @@ object ConfigJson {
         if (data.exceptionDomains != null) result = result.copy(exceptionDomains = data.exceptionDomains)
         if (data.siteRules != null) result = result.copy(siteRules = data.siteRules)
         if (data.redirectRules != null) result = result.copy(redirectRules = data.redirectRules)
+        if (data.resolveShortLinks != null) result = result.copy(resolveShortLinks = data.resolveShortLinks)
+        if (data.cleanSharedLinks != null) result = result.copy(cleanSharedLinks = data.cleanSharedLinks)
         return result
     }
 
@@ -182,6 +201,8 @@ object ConfigJson {
         if (data.redirectRules != null) {
             result = result.copy(redirectRules = result.redirectRules + data.redirectRules)
         }
+        if (data.resolveShortLinks != null) result = result.copy(resolveShortLinks = data.resolveShortLinks)
+        if (data.cleanSharedLinks != null) result = result.copy(cleanSharedLinks = data.cleanSharedLinks)
         return result
     }
 }

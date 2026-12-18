@@ -4,6 +4,8 @@ object Constants {
     const val PREFS_NAME = "ghostshare_prefs"
     const val PREF_SHOW_RESTORE_NOTIFICATION = "show_restore_notification"
     const val PREF_REDIRECT_UNWRAP = "redirect_unwrap"
+    const val PREF_RESOLVE_SHORT_LINKS = "resolve_short_links"
+    const val PREF_CLEAN_SHARED_LINKS = "clean_shared_links"
     const val PREF_PER_APP_ENABLED = "per_app_enabled"
     const val PREF_PER_APP_PACKAGES = "per_app_packages"
     const val PREF_BYPASS_ENABLED = "bypass_enabled"
@@ -14,10 +16,6 @@ object Constants {
     const val PREF_EXCEPTION_DOMAINS = "exception_domains"
     const val PREF_SITE_RULES = "site_rules"
     const val PREF_REDIRECT_RULES = "redirect_rules"
-
-    const val PREF_CLEAN_SHARED_LINKS = "clean_shared_links"
-=======
-    const val PREF_RESOLVE_SHORT_LINKS = "resolve_short_links"
     const val EXTRA_CONFIG = "config"
     const val GLOBAL_SETTING_KEY = "ghostshare_config"
     const val PREF_DEFAULTS_VERSION = "defaults_version"

@@ -23,32 +23,15 @@ object LinkTester {
 
     private val ANY_URL = Regex("""(?i)(?:https?://|www\.)[^\s<>"']+""")
 
-    private val resolveCache = java.util.concurrent.ConcurrentHashMap<String, String>()
-
-    /** Resolves short share links over the network (blocking, call off the main thread). */
-    fun resolveShortLinks(links: List<String>): Map<String, String> {
-        val result = LinkedHashMap<String, String>()
-        for (link in links) {
-            val target = resolveCache[link] ?: ShortLinkResolver.resolveRaw(link)?.also { resolveCache[link] = it }
-            if (target != null) result[link] = target
-        }
-        return result
-    }
-
     @Synchronized
-    fun run(config: GhostConfig, input: String, resolved: Map<String, String> = emptyMap()): Result {
+    fun run(config: GhostConfig, input: String): Result {
         if (input.isBlank()) return Result.Empty
         config.applyToCleaner()
-        val prepared = if (resolved.isEmpty()) input else ShortLinkResolver.replaceLinks(input, resolved)
-        val resolvedItems = resolved.map { (short, target) ->
-            Item(short, target, emptyList(), fragmentRemoved = false, redirected = false, shortLinkResolved = true)
-        }
-        val report = UrlCleaner.cleanWithReport(prepared)
+        val report = UrlCleaner.cleanWithReport(input)
         if (report != null) {
-            val items = report.cleanedPairs.map { (original, cleaned) -> describe(original, cleaned) }
-            return Result.Cleaned(report.cleanedText, resolvedItems + items)
+            val items = report.cleanedPairs.map { (original, cleaned) -> describe(original, cleaned, false) }
+            return Result.Cleaned(report.cleanedText, items)
         }
-        if (resolvedItems.isNotEmpty()) return Result.Cleaned(prepared, resolvedItems)
         val first = ANY_URL.find(input)?.value ?: return Result.NoLink
         val host = try {
             Uri.parse(if (first.startsWith("www.", ignoreCase = true)) "https://$first" else first).host?.lowercase()
@@ -59,7 +42,25 @@ object LinkTester {
         return if (excluded) Result.Excluded else Result.Unchanged
     }
 
-    private fun describe(original: String, cleaned: String): Item {
+    fun resolveShortLinks(config: GhostConfig, input: String): Result? {
+        if (!config.resolveShortLinks || !ShortLinkResolver.containsShortShareLink(input)) return null
+        config.applyToCleaner()
+        val resolveReport = ShortLinkResolver.resolveText(input, config.exceptionDomains) ?: return null
+        val cleanedAfterResolve = UrlCleaner.cleanWithReport(resolveReport.resolvedText)
+        val finalText = cleanedAfterResolve?.cleanedText ?: resolveReport.resolvedText
+        val items = ArrayList<Item>()
+        for ((original, resolved) in resolveReport.resolvedPairs) {
+            items.add(describe(original, resolved, true))
+        }
+        cleanedAfterResolve?.cleanedPairs?.forEach { (original, cleaned) ->
+            if (items.none { it.cleaned == cleaned }) {
+                items.add(describe(original, cleaned, false))
+            }
+        }
+        return Result.Cleaned(finalText, items)
+    }
+
+    private fun describe(original: String, cleaned: String, shortLinkResolved: Boolean): Item {
         val before = queryParts(original)
         val remaining = HashMap<String, Int>()
         for (part in queryParts(cleaned)) remaining[part] = (remaining[part] ?: 0) + 1
@@ -69,8 +70,8 @@ object LinkTester {
             if (left > 0) remaining[part] = left - 1 else removed.add(part)
         }
         val fragmentRemoved = original.contains('#') && !cleaned.contains('#')
-        val redirected = hostOf(original) != hostOf(cleaned)
-        return Item(original, cleaned, removed.toList(), fragmentRemoved, redirected)
+        val redirected = !shortLinkResolved && hostOf(original) != hostOf(cleaned)
+        return Item(original, cleaned, removed.toList(), fragmentRemoved, redirected, shortLinkResolved)
     }
 
     private fun queryParts(url: String): List<String> {

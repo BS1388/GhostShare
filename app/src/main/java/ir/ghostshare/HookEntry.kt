@@ -26,11 +26,13 @@ import java.lang.reflect.Executable
 import java.lang.reflect.Member
 import java.lang.reflect.Modifier
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicLong
 
 class HookEntry : XposedModule() {
 
     companion object {
         private const val TAG = "GhostShare"
+        private const val MAX_SHARE_INTENT_DEPTH = 4
 
         @Volatile
         private var systemContext: Context? = null
@@ -49,6 +51,8 @@ class HookEntry : XposedModule() {
         @Volatile
         private var lastRestoredTimestamp: Long = 0L
 
+        private val clipSequence = AtomicLong(0L)
+
         private fun isRecentlyRestored(text: String?): Boolean {
             if (text.isNullOrEmpty()) return false
             val now = SystemClock.elapsedRealtime()
@@ -61,6 +65,7 @@ class HookEntry : XposedModule() {
         }
 
         private val isProcessing = ThreadLocal<Boolean>()
+        private val isProcessingShare = ThreadLocal<Boolean>()
 
         @Volatile
         private var mainHandler: Handler? = null
@@ -85,35 +90,11 @@ class HookEntry : XposedModule() {
             Handler(thread.looper)
         }
 
-
-        private val ACTIVITY_SERVICE_CLASS_NAMES = listOf(
-            "com.android.server.wm.ActivityTaskManagerService",
-            "com.android.server.am.ActivityManagerService"
-        )
-
-        private val ACTIVITY_START_METHODS = setOf(
-            "startActivity",
-            "startActivityAsUser",
-            "startActivityAsCaller",
-            "startActivities"
-        )
-=======
         private val resolveHandler: Handler by lazy {
             val thread = HandlerThread("ghostshare-resolve")
             thread.start()
             Handler(thread.looper)
         }
-
-        /** Text of the clip that is currently on the clipboard, as last seen by the hook. */
-        @Volatile
-        private var lastClipText: String? = null
-
-        /** Bumped on every restored/bypassed write, so a pending resolve never overrides an Undo. */
-        @Volatile
-        private var resolveToken = 0L
-
-        private val pendingResolves: MutableSet<String> = Collections.synchronizedSet(HashSet())
-
 
         private val SERVICE_CLASS_NAMES = listOf(
             "com.android.server.clipboard.ClipboardService",
@@ -121,6 +102,18 @@ class HookEntry : XposedModule() {
             "com.android.server.SemClipboardService",
             "com.android.server.clipboard.MiuiClipboardService",
             "com.samsung.android.server.clipboardservice.ClipboardService"
+        )
+
+        private val ACTIVITY_SERVICE_CLASS_NAMES = listOf(
+            "com.android.server.wm.ActivityTaskManagerService",
+            "com.android.server.am.ActivityManagerService"
+        )
+
+        private val ACTIVITY_START_METHOD_NAMES = setOf(
+            "startActivity",
+            "startActivityAsUser",
+            "startActivityAsCaller",
+            "startActivities"
         )
     }
 
@@ -189,7 +182,7 @@ class HookEntry : XposedModule() {
             hookServiceManagerAddService(classLoader)
             hookSystemServicePublish(classLoader)
             hookKnownServiceClasses(classLoader)
-            hookActivityStarts(classLoader)
+            hookActivityStartServices(classLoader)
             scheduleContextRetries(classLoader)
         } catch (t: Throwable) {
             logE("Safe isolation: error in hookSystemServer: ${t.message}")
@@ -368,6 +361,201 @@ class HookEntry : XposedModule() {
         }
     }
 
+    private fun hookActivityStartServices(classLoader: ClassLoader) {
+        for (className in ACTIVITY_SERVICE_CLASS_NAMES) {
+            val clazz = findClass(className, classLoader) ?: continue
+            try {
+                for (method in clazz.declaredMethods) {
+                    if (method.name !in ACTIVITY_START_METHOD_NAMES) continue
+                    if (Modifier.isAbstract(method.modifiers)) continue
+                    val hasIntentParam = method.parameterTypes.any {
+                        it == Intent::class.java || it == Array<Intent>::class.java
+                    }
+                    if (!hasIntentParam) continue
+                    if (hookedMethods.add(method)) {
+                        if (hookExecutable(method, shareHooker)) {
+                            val sig = method.parameterTypes.joinToString(", ") { it.simpleName }
+                            logI("Hooked share method: ${method.declaringClass.name}.${method.name}($sig)")
+                        } else {
+                            hookedMethods.remove(method)
+                        }
+                    }
+                }
+            } catch (t: Throwable) {
+                logE("Failed to inspect activity start methods on $className: ${t.message}")
+            }
+        }
+    }
+
+    private val shareHooker = XposedInterface.Hooker { chain ->
+        if (!config.cleanSharedLinks || isProcessingShare.get() == true) {
+            chain.proceed()
+        } else {
+            var replacement: Array<Any?>? = null
+            try {
+                isProcessingShare.set(true)
+                replacement = handleActivityStart(chain)
+            } catch (t: Throwable) {
+                logE("Error inside activity start share hook: ${t.message}")
+            } finally {
+                isProcessingShare.remove()
+            }
+            if (replacement != null) chain.proceed(replacement) else chain.proceed()
+        }
+    }
+
+    private fun handleActivityStart(chain: XposedInterface.Chain): Array<Any?>? {
+        val args = chain.args
+        if (args.isEmpty()) return null
+
+        val callingPackage = extractCallingPackage(args)
+        if (callingPackage == Constants.APP_PACKAGE || !config.shouldClean(callingPackage)) {
+            return null
+        }
+
+        var modified = false
+        var newArgs: Array<Any?>? = null
+
+        for (i in args.indices) {
+            val arg = args[i]
+            if (arg is Intent) {
+                if (isShareIntent(arg)) {
+                    val cleaned = cleanShareIntent(arg, 0)
+                    if (cleaned != null) {
+                        if (newArgs == null) {
+                            newArgs = arrayOfNulls(args.size)
+                            for (j in args.indices) newArgs[j] = args[j]
+                        }
+                        newArgs[i] = cleaned
+                        modified = true
+                    }
+                }
+            } else if (arg is Array<*> && arg.isArrayOf<Intent>()) {
+                var arrayChanged = false
+                val copied = Array<Intent?>(arg.size) { idx -> arg[idx] as? Intent }
+                for (k in copied.indices) {
+                    val item = copied[k] ?: continue
+                    if (isShareIntent(item)) {
+                        val cleaned = cleanShareIntent(item, 0)
+                        if (cleaned != null) {
+                            copied[k] = cleaned
+                            arrayChanged = true
+                        }
+                    }
+                }
+                if (arrayChanged) {
+                    if (newArgs == null) {
+                        newArgs = arrayOfNulls(args.size)
+                        for (j in args.indices) newArgs[j] = args[j]
+                    }
+                    newArgs[i] = copied
+                    modified = true
+                }
+            }
+        }
+
+        if (modified) {
+            logI("Cleaned shared intent (system_server) for: ${if (callingPackage.isNotEmpty()) callingPackage else "unknown"}")
+        }
+        return if (modified) newArgs else null
+    }
+
+    private fun extractCallingPackage(args: List<Any?>): String {
+        for (i in 1 until minOf(args.size, 4)) {
+            val candidate = args[i] as? String
+            if (!candidate.isNullOrEmpty() && candidate.contains('.')) {
+                return candidate
+            }
+        }
+        return ""
+    }
+
+    private fun isShareIntent(intent: Intent): Boolean {
+        val action = try { intent.action } catch (_: Throwable) { null } ?: return false
+        return action == Intent.ACTION_SEND ||
+            action == Intent.ACTION_SEND_MULTIPLE ||
+            action == Intent.ACTION_CHOOSER
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readNestedIntent(intent: Intent): Intent? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_INTENT)
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    private fun cleanShareIntent(original: Intent, depth: Int): Intent? {
+        if (depth > MAX_SHARE_INTENT_DEPTH) return null
+        val action = try { original.action } catch (_: Throwable) { null } ?: return null
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE && action != Intent.ACTION_CHOOSER) {
+            return null
+        }
+
+        var copy: Intent? = null
+        fun ensureCopy(): Intent = copy ?: Intent(original).also { copy = it }
+
+        if (action == Intent.ACTION_CHOOSER) {
+            val nested = readNestedIntent(original)
+            if (nested != null) {
+                val cleanedNested = cleanShareIntent(nested, depth + 1)
+                if (cleanedNested != null) {
+                    try {
+                        ensureCopy().putExtra(Intent.EXTRA_INTENT, cleanedNested)
+                    } catch (_: Throwable) {}
+                }
+            }
+        }
+
+        val textCharSeq = try {
+            original.getCharSequenceExtra(Intent.EXTRA_TEXT)
+        } catch (_: Throwable) {
+            null
+        }
+        val textString = textCharSeq?.toString()
+        if (!textString.isNullOrEmpty()) {
+            val cleanedText = UrlCleaner.clean(textString)
+            if (cleanedText != null && cleanedText != textString) {
+                try {
+                    ensureCopy().putExtra(Intent.EXTRA_TEXT, cleanedText)
+                } catch (_: Throwable) {}
+            }
+        }
+
+        val htmlString = try {
+            original.getStringExtra(Intent.EXTRA_HTML_TEXT)
+        } catch (_: Throwable) {
+            null
+        }
+        if (!htmlString.isNullOrEmpty()) {
+            val cleanedHtml = UrlCleaner.clean(htmlString)
+            if (cleanedHtml != null && cleanedHtml != htmlString) {
+                try {
+                    ensureCopy().putExtra(Intent.EXTRA_HTML_TEXT, cleanedHtml)
+                } catch (_: Throwable) {}
+            }
+        }
+
+        val clip = try {
+            original.clipData
+        } catch (_: Throwable) {
+            null
+        }
+        if (clip != null) {
+            val cleanedClip = cleanClipData(clip)
+            if (cleanedClip != null) {
+                try {
+                    ensureCopy().clipData = cleanedClip.newClip
+                } catch (_: Throwable) {}
+            }
+        }
+
+        return copy
+    }
+
     private fun hookClipboardMethods(clazz: Class<*>) {
         try {
             val allMethods = (clazz.declaredMethods.asSequence() + clazz.methods.asSequence()).distinct()
@@ -425,20 +613,18 @@ class HookEntry : XposedModule() {
         val description = originalClip.description
         val extras = description?.extras
         val clipLabel = description?.label?.toString()
-        val firstText = originalClip.getItemAt(0)?.text?.toString()
 
         if (callingPackage == Constants.APP_PACKAGE ||
             clipLabel == Constants.LABEL_RESTORED_LINK ||
             extras?.getBoolean(Constants.EXTRA_BYPASS_CLEAN, false) == true) {
             logI("Restored clip detected. Preserving without cleaning or notifications.")
             try { extras?.remove(Constants.EXTRA_BYPASS_CLEAN) } catch (_: Throwable) { description?.extras = null }
-            lastClipText = firstText
-            resolveToken++
             return null
         }
 
-        lastClipText = firstText
+        val seq = clipSequence.incrementAndGet()
 
+        val firstText = if (originalClip.itemCount > 0) originalClip.getItemAt(0)?.text?.toString() else null
         if (isRecentlyRestored(firstText)) {
             logI("Recently restored link detected via memory cache. Skipping.")
             return null
@@ -457,18 +643,20 @@ class HookEntry : XposedModule() {
         }
 
         val cleanResult = cleanClipData(originalClip)
+        val effectiveText = cleanResult?.newClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() ?: firstText
+        val originalForRestore = cleanResult?.firstOriginalText ?: firstText
 
-        val finalText = cleanResult?.newClip?.getItemAt(0)?.text?.toString() ?: firstText
-        lastClipText = finalText
-
-        if (config.resolveShortLinks) {
-            if (!finalText.isNullOrEmpty()) {
-                val links = ShortLinkResolver.findShortLinks(finalText)
-                if (links.isNotEmpty() && pendingResolves.add(finalText)) {
-                    ensureSystemContext(thisObject)
-                    scheduleShortLinkResolve(finalText, firstText ?: finalText, links, clipLabel, callingPackage)
-                }
-            }
+        if (config.resolveShortLinks && !effectiveText.isNullOrEmpty() && ShortLinkResolver.containsShortShareLink(effectiveText)) {
+            ensureSystemContext(thisObject)
+            systemContext?.let { registerSystemReceivers(it) }
+            scheduleShortLinkResolve(
+                seq = seq,
+                thisObject = thisObject,
+                originalText = originalForRestore ?: effectiveText,
+                expectedClipText = effectiveText,
+                callingPackage = callingPackage,
+                notifiedAlready = cleanResult != null && showRestoreNotification
+            )
         }
 
         if (cleanResult == null) return null
@@ -491,175 +679,54 @@ class HookEntry : XposedModule() {
         return newArgs
     }
 
-
-    // region Shared links (ACTION_SEND / ACTION_CHOOSER)
-
-    private fun hookActivityStarts(classLoader: ClassLoader) {
-        for (className in ACTIVITY_SERVICE_CLASS_NAMES) {
-            // Since Android 10, activity starts go through ActivityTaskManagerService; on 9 through ActivityManagerService.
-            if (className.endsWith(".ActivityManagerService") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) continue
-            val clazz = findClass(className, classLoader) ?: continue
-            try {
-                for (method in clazz.declaredMethods) {
-                    if (method.name !in ACTIVITY_START_METHODS || Modifier.isAbstract(method.modifiers)) continue
-                    val takesIntent = method.parameterTypes.any {
-                        it == Intent::class.java || it == Array<Intent>::class.java
-                    }
-                    if (takesIntent && hookedMethods.add(method)) {
-                        if (hookExecutable(method, shareHooker)) {
-                            logI("Hooked activity start: ${clazz.simpleName}.${method.name}")
-                        } else {
-                            hookedMethods.remove(method)
-                        }
-                    }
-                }
-            } catch (t: Throwable) {
-                logE("Failed to hook activity starts on $className: ${t.message}")
-            }
-        }
-    }
-
-    private val shareHooker = XposedInterface.Hooker { chain ->
-        try {
-            if (config.cleanSharedLinks) handleActivityStart(chain.args)
-        } catch (t: Throwable) {
-            logE("Error while cleaning shared link: ${t.message}")
-        }
-        chain.proceed()
-    }
-
-    private fun handleActivityStart(args: List<Any?>) {
-        val intents = ArrayList<Intent>(1)
-        for (arg in args) {
-            when (arg) {
-                is Intent -> intents.add(arg)
-                is Array<*> -> arg.filterIsInstanceTo<Intent, ArrayList<Intent>>(intents)
-            }
-        }
-        if (intents.none { it.action == Intent.ACTION_SEND || it.action == Intent.ACTION_CHOOSER }) return
-
-        val callingPackage = args.firstOrNull { it is String } as? String ?: ""
-        if (!config.shouldClean(callingPackage)) return
-
-        val cache = HashMap<String, String>()
-        var changed = false
-        for (intent in intents) {
-            if (cleanShareIntent(intent, cache, nested = false)) changed = true
-        }
-        if (changed) logI("Cleaned shared link from: ${callingPackage.ifEmpty { "unknown" }}")
-    }
-
-    /** Cleans the shared text of [intent] in place. Returns true if anything changed. */
-    private fun cleanShareIntent(intent: Intent, cache: MutableMap<String, String>, nested: Boolean): Boolean {
-        var changed = false
-        when (intent.action) {
-            Intent.ACTION_SEND -> {
-                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-                if (!text.isNullOrEmpty()) {
-                    val cleaned = cleanShareText(text, cache)
-                    if (cleaned != text) {
-                        intent.putExtra(Intent.EXTRA_TEXT, cleaned)
-                        changed = true
-                    }
-                }
-            }
-            Intent.ACTION_CHOOSER -> if (!nested) {
-                @Suppress("DEPRECATION")
-                val target = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                if (target != null && cleanShareIntent(target, cache, nested = true)) {
-                    intent.putExtra(Intent.EXTRA_INTENT, target)
-                    changed = true
-                }
-            }
-            else -> return false
-        }
-        // Since Android 10 the sender's EXTRA_TEXT is also copied into the intent's ClipData.
-        intent.clipData?.let { clip ->
-            cleanShareClip(clip, cache)?.let {
-                intent.clipData = it
-                changed = true
-            }
-        }
-        return changed
-    }
-
-    private fun cleanShareClip(clip: ClipData, cache: MutableMap<String, String>): ClipData? {
-        if (clip.itemCount <= 0) return null
-        var changed = false
-        val items = ArrayList<ClipData.Item>(clip.itemCount)
-        for (i in 0 until clip.itemCount) {
-            val item = clip.getItemAt(i)
-            val text = item.text?.toString()
-            val cleaned = if (text.isNullOrEmpty()) text else cleanShareText(text, cache)
-            if (cleaned != text) {
-                changed = true
-                items.add(ClipData.Item(cleaned, item.htmlText, item.intent, item.uri))
-            } else {
-                items.add(item)
-            }
-        }
-        if (!changed) return null
-        val result = ClipData(clip.description, items[0])
-        for (i in 1 until items.size) result.addItem(items[i])
-        return result
-    }
-
-    private fun cleanShareText(text: String, cache: MutableMap<String, String>): String =
-        cache.getOrPut(text) { UrlCleaner.clean(text) ?: text }
-
-    // endregion
-
-=======
     private fun scheduleShortLinkResolve(
-        text: String,
+        seq: Long,
+        thisObject: Any?,
         originalText: String,
-        links: List<String>,
-        label: String?,
-        callingPackage: String
+        expectedClipText: String,
+        callingPackage: String,
+        notifiedAlready: Boolean
     ) {
-        val token = resolveToken
         resolveHandler.post {
             try {
-                val resolved = LinkedHashMap<String, String>()
-                for (link in links) {
-                    ShortLinkResolver.resolve(link)?.let { resolved[link] = it }
-                }
-                if (resolved.isEmpty()) {
-                    logI("Short link could not be resolved, leaving clipboard unchanged")
-                    return@post
-                }
-                if (token != resolveToken || lastClipText != text) {
-                    logI("Clipboard changed while resolving short link, dropping result")
-                    return@post
-                }
-                val result = ShortLinkResolver.replaceLinks(text, resolved)
-                val ctx = systemContext ?: return@post
-                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
-                val clip = ClipData(
-                    ClipDescription(label ?: "", arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN)),
-                    ClipData.Item(result)
-                )
-                clip.description.extras = PersistableBundle().apply {
-                    putBoolean(Constants.EXTRA_BYPASS_CLEAN, true)
-                }
-                val identity = Binder.clearCallingIdentity()
+                if (clipSequence.get() != seq || !config.resolveShortLinks) return@post
+                val report = ShortLinkResolver.resolveText(expectedClipText, config.exceptionDomains) ?: return@post
+                if (clipSequence.get() != seq || !config.resolveShortLinks) return@post
+
+                val token = Binder.clearCallingIdentity()
                 try {
-                    cm.setPrimaryClip(clip)
+                    ensureSystemContext(thisObject)
+                    val ctx = systemContext ?: getContextFromObject(thisObject) ?: return@post
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
+                    val currentClip = cm.primaryClip
+                    val currentText = if (currentClip != null && currentClip.itemCount > 0) {
+                        currentClip.getItemAt(0)?.text?.toString()
+                    } else {
+                        null
+                    }
+                    if (currentText != expectedClipText || clipSequence.get() != seq || !config.resolveShortLinks) {
+                        return@post
+                    }
+
+                    val resolvedClip = ClipData.newPlainText("", report.resolvedText)
+                    val bypassExtras = PersistableBundle().apply {
+                        putBoolean(Constants.EXTRA_BYPASS_CLEAN, true)
+                    }
+                    resolvedClip.description.extras = bypassExtras
+                    cm.setPrimaryClip(resolvedClip)
+                    logI("Resolved short share link in clipboard (system_server)")
                 } finally {
-                    Binder.restoreCallingIdentity(identity)
+                    Binder.restoreCallingIdentity(token)
                 }
-                logI("Resolved ${resolved.size} short link(s) for: ${callingPackage.ifEmpty { "unknown" }}")
-                if (showRestoreNotification) {
-                    dispatchRestoreNotification(null, originalText, callingPackage)
+
+                if (showRestoreNotification && !notifiedAlready) {
+                    dispatchRestoreNotification(thisObject, originalText, callingPackage)
                 }
             } catch (t: Throwable) {
-                logE("Short link resolve failed: ${t.message}")
-            } finally {
-                pendingResolves.remove(text)
+                logE("Failed to resolve short link in clipboard: ${t.message}")
             }
         }
     }
-
 
     private fun dispatchRestoreNotification(thisObject: Any?, originalText: String, callingPackage: String) {
         val token = Binder.clearCallingIdentity()
@@ -835,6 +902,7 @@ class HookEntry : XposedModule() {
                                 Constants.ACTION_RESTORE_CLIPBOARD -> {
                                     val original = intent.getStringExtra(Constants.EXTRA_ORIGINAL_LINK)
                                     if (!original.isNullOrEmpty()) {
+                                        clipSequence.incrementAndGet()
                                         recordRestoredText(original)
 
                                         try {
@@ -896,9 +964,12 @@ class HookEntry : XposedModule() {
     }
 
     private fun applyConfig(newConfig: GhostConfig) {
+        if (!newConfig.resolveShortLinks) {
+            clipSequence.incrementAndGet()
+        }
         config = newConfig
         newConfig.applyToCleaner()
-        logI("Config applied: perApp=${newConfig.perAppEnabled}(${newConfig.perAppPackages.size}) bypass=${newConfig.bypassEnabled}(${newConfig.bypassPackages.size}) redirect=${newConfig.redirectUnwrap} params=+${newConfig.addedParameters.size}/-${newConfig.removedParameters.size} exceptions=${newConfig.exceptionDomains.size}")
+        logI("Config applied: perApp=${newConfig.perAppEnabled}(${newConfig.perAppPackages.size}) bypass=${newConfig.bypassEnabled}(${newConfig.bypassPackages.size}) redirect=${newConfig.redirectUnwrap} shortLinks=${newConfig.resolveShortLinks} shareClean=${newConfig.cleanSharedLinks} params=+${newConfig.addedParameters.size}/-${newConfig.removedParameters.size} exceptions=${newConfig.exceptionDomains.size}")
     }
 
     private fun reloadFromApp(ctx: Context) {

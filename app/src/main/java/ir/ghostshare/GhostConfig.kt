@@ -6,6 +6,8 @@ import java.net.URLEncoder
 
 data class GhostConfig(
     val redirectUnwrap: Boolean = true,
+    val resolveShortLinks: Boolean = false,
+    val cleanSharedLinks: Boolean = false,
     val perAppEnabled: Boolean = false,
     val perAppPackages: Set<String> = emptySet(),
     val bypassEnabled: Boolean = false,
@@ -14,12 +16,7 @@ data class GhostConfig(
     val removedParameters: Set<String> = emptySet(),
     val exceptionDomains: Set<String> = emptySet(),
     val siteRules: Map<String, SiteRule> = DefaultSiteRules.ALL,
-    val redirectRules: Set<String> = DefaultRedirectRules.SET,
-
-    val cleanSharedLinks: Boolean = false
-=======
-    val resolveShortLinks: Boolean = false
-
+    val redirectRules: Set<String> = DefaultRedirectRules.SET
 ) {
 
     fun effectiveParameters(): Set<String> {
@@ -72,6 +69,8 @@ data class GhostConfig(
     fun encode(): String = listOf(
         "v=2",
         "r=${flag(redirectUnwrap)}",
+        "sl=${flag(resolveShortLinks)}",
+        "cs=${flag(cleanSharedLinks)}",
         "pa=${flag(perAppEnabled)}",
         "pl=${joinList(perAppPackages)}",
         "bp=${flag(bypassEnabled)}",
@@ -80,12 +79,7 @@ data class GhostConfig(
         "rp=${joinList(removedParameters)}",
         "ed=${joinList(exceptionDomains)}",
         "sr=${joinSiteRules(siteRules)}",
-        "rr=${joinRedirectRules(redirectRules)}",
-
-        "cs=${flag(cleanSharedLinks)}"
-=======
-        "sl=${flag(resolveShortLinks)}"
-
+        "rr=${joinRedirectRules(redirectRules)}"
     ).joinToString(";")
 
     companion object {
@@ -100,6 +94,8 @@ data class GhostConfig(
 
         private val ALL_KEYS = setOf(
             Constants.PREF_REDIRECT_UNWRAP,
+            Constants.PREF_RESOLVE_SHORT_LINKS,
+            Constants.PREF_CLEAN_SHARED_LINKS,
             Constants.PREF_PER_APP_ENABLED,
             Constants.PREF_PER_APP_PACKAGES,
             Constants.PREF_BYPASS_ENABLED,
@@ -109,10 +105,7 @@ data class GhostConfig(
             Constants.PREF_EXCEPTION_DOMAINS,
             Constants.PREF_USER_EXCEPTIONS,
             Constants.PREF_SITE_RULES,
-            Constants.PREF_REDIRECT_RULES,
-            Constants.PREF_CLEAN_SHARED_LINKS
-=======
-            Constants.PREF_RESOLVE_SHORT_LINKS
+            Constants.PREF_REDIRECT_RULES
         )
 
         private fun flag(value: Boolean) = if (value) "1" else "0"
@@ -206,6 +199,8 @@ data class GhostConfig(
             if (map["v"] != "2") return null
             return GhostConfig(
                 redirectUnwrap = map["r"] != "0",
+                resolveShortLinks = map["sl"] == "1",
+                cleanSharedLinks = map["cs"] == "1",
                 perAppEnabled = map["pa"] == "1",
                 perAppPackages = parsePackages(map["pl"]),
                 bypassEnabled = map["bp"] == "1",
@@ -214,11 +209,7 @@ data class GhostConfig(
                 removedParameters = parseParameters(map["rp"]),
                 exceptionDomains = parseDomains(map["ed"]),
                 siteRules = parseSiteRules(map["sr"]),
-                redirectRules = if (map.containsKey("rr")) parseRedirectRules(map["rr"]) else DefaultRedirectRules.SET,
-                cleanSharedLinks = map["cs"] == "1"
-=======
-                resolveShortLinks = map["sl"] == "1"
-
+                redirectRules = if (map.containsKey("rr")) parseRedirectRules(map["rr"]) else DefaultRedirectRules.SET
             )
         }
 
@@ -232,6 +223,8 @@ data class GhostConfig(
             }
             return GhostConfig(
                 redirectUnwrap = prefs.getBoolean(Constants.PREF_REDIRECT_UNWRAP, true),
+                resolveShortLinks = prefs.getBoolean(Constants.PREF_RESOLVE_SHORT_LINKS, false),
+                cleanSharedLinks = prefs.getBoolean(Constants.PREF_CLEAN_SHARED_LINKS, false),
                 perAppEnabled = prefs.getBoolean(Constants.PREF_PER_APP_ENABLED, false),
                 perAppPackages = parsePackages(prefs.getString(Constants.PREF_PER_APP_PACKAGES, "")),
                 bypassEnabled = prefs.getBoolean(Constants.PREF_BYPASS_ENABLED, false),
@@ -248,12 +241,7 @@ data class GhostConfig(
                     parseRedirectRules(prefs.getString(Constants.PREF_REDIRECT_RULES, ""))
                 } else {
                     DefaultRedirectRules.SET
-                },
-
-                cleanSharedLinks = prefs.getBoolean(Constants.PREF_CLEAN_SHARED_LINKS, false)
-=======
-                resolveShortLinks = prefs.getBoolean(Constants.PREF_RESOLVE_SHORT_LINKS, false)
-
+                }
             )
         }
 
@@ -268,6 +256,8 @@ data class GhostConfig(
             }
             return GhostConfig(
                 redirectUnwrap = booleans[Constants.PREF_REDIRECT_UNWRAP] ?: true,
+                resolveShortLinks = booleans[Constants.PREF_RESOLVE_SHORT_LINKS] ?: false,
+                cleanSharedLinks = booleans[Constants.PREF_CLEAN_SHARED_LINKS] ?: false,
                 perAppEnabled = booleans[Constants.PREF_PER_APP_ENABLED] ?: false,
                 perAppPackages = parsePackages(strings[Constants.PREF_PER_APP_PACKAGES]),
                 bypassEnabled = booleans[Constants.PREF_BYPASS_ENABLED] ?: false,
@@ -284,12 +274,7 @@ data class GhostConfig(
                     parseRedirectRules(strings[Constants.PREF_REDIRECT_RULES])
                 } else {
                     DefaultRedirectRules.SET
-                },
-
-                cleanSharedLinks = booleans[Constants.PREF_CLEAN_SHARED_LINKS] ?: false
-=======
-                resolveShortLinks = booleans[Constants.PREF_RESOLVE_SHORT_LINKS] ?: false
-
+                }
             )
         }
     }

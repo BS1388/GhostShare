@@ -39,8 +39,6 @@
     <string name="notif_text_with_package">Tracking parameters removed (%1$s).</string>
     <string name="notif_text_generic">Tracking parameters removed from clipboard.</string>
 
-
-
     <string name="tracker_youtube">YouTube &amp; YouTube Music</string>
     <string name="tracker_spotify">Spotify</string>
     <string name="tracker_soundcloud">SoundCloud</string>
@@ -69,12 +67,6 @@
     <string name="title_section_links">Links</string>
     <string name="title_redirect">Resolve redirect links</string>
     <string name="desc_redirect">Replaces wrapper links such as l.facebook.com or google.com/url with the real destination.</string>
-    <string name="title_clean_shared_links">Clean shared links</string>
-    <string name="desc_clean_shared_links">Also cleans links when you use an app\'s Share button, before the receiving app gets them. Uses the same rules and per-app settings as copied links.</string>
-=======
-    <string name="title_resolve_short_links">Resolve short share links</string>
-    <string name="desc_resolve_short_links">Turns links like instagram.com/share/… into the real post link, whose tracking ID is in the path itself. Uses one network request per link; the clipboard is updated a moment after copying.</string>
-
     <string name="title_section_data">Parameters &amp; exceptions</string>
     <string name="title_my_parameters">My Parameters</string>
     <string name="desc_my_parameters">View, add or remove the tracking parameters that get cleaned</string>
@@ -176,15 +168,15 @@
     <string name="help_rules_what_title">What is a site rule?</string>
     <string name="help_rules_what_body">A parameter is the part of a link after the ?, for example id=5 in site.com/page?id=5. A site rule lets you choose which parameters stay and which are removed on one specific website.\nRules also apply to subdomains, so a rule for instagram.com works on www.instagram.com too.</string>
     <string name="help_rules_fields_title">Fields</string>
-    <string name="help_rules_fields_body">• Domain: just the site name, like instagram.com. If you enter a full link, the site name is extracted from it.\n• Always keep: parameters that must never be removed.\n• Also remove: parameters to remove only on this site.\n• Separate names with commas. At least one of the two lists must be filled in.</string>
+    <string name="help_rules_fields_body">• Domain: just the site name, like instagram.com. If you enter a full link, the site name is extracted automatically.\n• Always keep: parameters that must never be removed.\n• Also remove: parameters to remove only on this site.\n• Separate names with commas. At least one of the two lists must be filled in.\n• Tap the Edit button on any rule to modify it, pin rules to keep them at the top, or long-press a row for multi-select bulk pin, unpin, or delete.</string>
     <string name="help_rules_star_title">What does the star (*) mean?</string>
     <string name="help_rules_star_body">The star means “anything”. It has three uses:\n\n1. A star at the end of a name: any parameter that starts with that text.\nExample: utm_* removes all of these: utm_source, utm_medium, utm_campaign\n\n2. A lone star in “Also remove”: every parameter on this site.\nExample: site.com/post?a=1&amp;b=2 becomes site.com/post\n\n3. A lone star in “Always keep”: no parameter is removed on this site.\n\nHandy combination: put a star in “Also remove” and write only the parameters you need in “Always keep”. Everything is removed except what you listed.\nExample: keep id and remove *, so site.com/post?id=5&amp;x=1 becomes site.com/post?id=5\n\nNote: the star only works at the end of a name. utm_* is valid, but *_source or a*b does not work. A lone star is also not accepted on the My parameters screen.</string>
     <string name="help_rules_priority_title">Priority</string>
-    <string name="help_rules_priority_body">1. “Always keep” is the strongest.\n2. Then “Also remove” for the same site.\n3. Finally the app’s general parameter list.\nIf the site is in “Exception sites”, no rule is applied to it.</string>
+    <string name="help_rules_priority_body">1. “Always keep” is the strongest.\n2. Then “Also remove” for the same site.\n3. Finally the app’s general parameter list.\nIf the site is in “Excluded websites”, no rule is applied to it.</string>
     <string name="help_rules_example_title">Example: Instagram</string>
     <string name="help_rules_example_body">Domain: instagram.com\nAlways keep: img_index\nAlso remove: *\n\nResult: all random parameters such as igsh and srtk are removed, but the post slide number (img_index) stays.</string>
     <string name="help_rules_test_title">How can I be sure?</string>
-    <string name="help_rules_test_body">Use the “Link test” screen: paste a link to see exactly what gets removed.</string>
+    <string name="help_rules_test_body">Use the “Link test” screen: paste any link to see exactly what gets removed, unwrapped, or resolved (including Instagram /share/ links when enabled).</string>
     <string name="btn_save">Save</string>
     <string name="title_link_test">Test a link</string>
     <string name="desc_link_test">Paste a link to see exactly what gets removed</string>
@@ -196,10 +188,6 @@
     <string name="msg_test_excluded">This website is in the excluded list, so the link stays as it is</string>
     <string name="msg_test_nothing">Nothing to remove: this link has no tracking parameters</string>
     <string name="label_redirect_replaced">Redirect link replaced with the real destination</string>
-    <string name="label_short_link_resolved">Short share link resolved to the real post link</string>
-    <string name="msg_test_resolving">Resolving short link…</string>
-    <string name="msg_test_resolve_failed">The short link could not be resolved (no connection, or the link is invalid or expired).</string>
-    <string name="msg_test_short_link_off">This is a short share link. Turn on Resolve short share links (in Resolve redirect links) to clean it.</string>
     <string name="label_url_fragment">URL fragment (#...)</string>
     <string name="cd_paste">Paste</string>
     <string name="cd_clear">Clear</string>
@@ -218,33 +206,69 @@
     <string name="help_params_what_title">What is a parameter?</string>
     <string name="help_params_what_body">A parameter is the part of a link after the ?, for example utm_source=twitter in site.com/page?utm_source=twitter. Every parameter in this list is removed from links on all websites.</string>
     <string name="help_params_add_title">Adding a parameter</string>
-    <string name="help_params_add_body">• Type one name at a time, for example fbclid.\n• Names are not case sensitive.\n• A star (*) at the end means “anything that starts with this”. utm_* removes utm_source, utm_medium, utm_campaign and the rest.\n• A lone star is not allowed here. To remove every parameter on one website, use a site rule instead.</string>
+    <string name="help_params_add_body">• Type one name at a time, for example fbclid.\n• Names are not case sensitive.\n• A star (*) at the end means “anything that starts with this”. utm_* removes utm_source, utm_medium, utm_campaign and the rest.\n• A lone star is not allowed here. To remove every parameter on one website, use a site rule instead.\n• Tap the Edit button on any item to modify it, pin items to float them to the top, or long-press any row for multi-select bulk pin, unpin, or delete.</string>
     <string name="help_params_delete_title">Deleting a parameter</string>
-    <string name="help_params_delete_body">Deleting a parameter stops the app from removing it, and updating from the internet never adds it back.\nIf you delete an exact name, it is also kept when a star name such as utm_* would match it.</string>
+    <string name="help_params_delete_body">Deleting a parameter stops the app from removing it, and updating from the internet never adds it back.\nIf you delete an exact name, it is also kept even when a star rule such as utm_* would match it.</string>
     <string name="help_params_update_title">Update and restore</string>
-    <string name="help_params_update_body">• The update button fetches online lists (GhostShare, AdGuard, ClearURLs) and adds only the new names.\n• Names that often break links, such as id, q, v and p, are skipped when they come from online lists.\n• The restore button brings back the default list and clears your additions and deletions.</string>
+    <string name="help_params_update_body">• The update button fetches online lists (GhostShare, AdGuard, ClearURLs) plus any custom sources you added, and appends only new names.\n• Built-in default sources cannot be edited or deleted, while custom sources you add can be edited, deleted, and reordered.\n• Names that often break links, such as id, q, v and p, are skipped when they come from online lists.\n• The restore button brings back the default list (including googsrc and bqrl) and clears your additions and deletions.</string>
     <string name="help_params_priority_title">Priority</string>
-    <string name="help_params_priority_body">1. Excluded websites: nothing is changed there.\n2. Site rules can keep a parameter on one website.\n3. This list applies to every other link.\nImportant YouTube parameters (v, t, start, list, index) are always protected.</string>
+    <string name="help_params_priority_body">1. Excluded websites: nothing is changed there.\n2. Site rules can keep or remove a parameter on a specific website.\n3. This list applies to all other links across clipboard cleaning, Instagram /share/ resolution, and shared-text cleaning (when enabled).\nImportant YouTube parameters (v, t, start, list, index) are always protected.</string>
     <string name="title_exceptions_help">Excluded websites guide</string>
     <string name="help_exc_what_title">What is an excluded website?</string>
-    <string name="help_exc_what_body">A website on this list is left completely untouched: its links are not cleaned and wrapper links are not opened. Subdomains are included, so example.com also covers www.example.com and app.example.com.</string>
+    <string name="help_exc_what_body">A website on this list is left completely untouched: its links are skipped during clipboard cleaning, redirect unwrapping, Instagram /share/ short-link resolution, and shared-text cleaning. Subdomains are included, so example.com also covers www.example.com and app.example.com.</string>
     <string name="help_exc_add_title">Adding a website</string>
-    <string name="help_exc_add_body">Type only the site name, like example.com. If you paste a full link, the site name is taken from it automatically.</string>
+    <string name="help_exc_add_body">• Type only the site name, like example.com. If you paste a full link, the site name is extracted automatically.\n• Tap the Edit button to modify an entry, pin items to keep them at the top, or long-press any row for multi-select bulk pin, unpin, or delete.</string>
     <string name="help_exc_when_title">When should I use it?</string>
     <string name="help_exc_when_body">Use it when a website stops working after cleaning, for example login pages, payment pages, or one-time download links whose parameters must stay.</string>
     <string name="help_exc_priority_title">Priority</string>
-    <string name="help_exc_priority_body">This list is checked first, before site rules, parameters and redirect rules. If a link is excluded, nothing else is applied to it.</string>
+    <string name="help_exc_priority_body">This list is checked first, before site rules, parameters, redirect rules, short-link resolution, and shared-text cleaning. If a link’s domain is excluded, nothing is modified.</string>
     <string name="help_exc_update_title">Update and restore</string>
-    <string name="help_exc_update_body">The update button adds websites from the online list. The restore button empties this list.</string>
+    <string name="help_exc_update_body">The update button adds websites from built-in and custom online sources (built-in sources cannot be edited or deleted; custom sources can be edited, deleted, and reordered). The restore button empties this list.</string>
     <string name="title_redirect_help">Redirect links guide</string>
     <string name="help_redir_what_title">What is a redirect link?</string>
     <string name="help_redir_what_body">Some apps share wrapper links such as l.facebook.com/l.php?u=… or google.com/url?q=…. They pass through a tracker before reaching the real page. When this feature is on, the app finds the real destination, cleans it, and uses it instead.</string>
     <string name="help_redir_switch_title">The switch</string>
-    <string name="help_redir_switch_body">The switch at the top turns the feature on or off. When it is off, wrapper links are never opened, only cleaned. Your rules stay saved.</string>
+    <string name="help_redir_switch_body">• The switch at the top turns redirect unwrapping on or off while keeping all your rules saved.\n• Tap the Edit button on any rule to modify it, pin rules to keep them at the top, or long-press any row for multi-select bulk pin, unpin, or delete.</string>
+    <string name="help_redir_short_title">Instagram /share/ short links</string>
+    <string name="help_redir_short_body">The “Resolve Instagram /share/ links” switch (off by default) is located directly in Advanced Settings → Links, not inside this screen.\n• When turned on, GhostShare sends a lightweight cookie-free HTTPS HEAD request to uncover the real post or reel URL (and extracts the next= target if redirected to a login page), then strips hidden trackers like igsh and bqrl.\n• It runs in the background without blocking your clipboard, skips replacing if you already copied something else, and preserves the original link for Undo.</string>
     <string name="help_redir_rule_title">What is a rule?</string>
     <string name="help_redir_rule_body">Each rule is a regular expression (regex) that finds the destination inside a wrapper link.\n• It must start with ^http.\n• It must have a group in parentheses around the destination.\n• Example: ^https?://l\\.example\\.com/\\?u=([^&amp;]+)\nThe destination is read from the first group.</string>
     <string name="help_redir_safety_title">Safety</string>
     <string name="help_redir_safety_body">• Rules that are not valid are rejected when you add them and skipped when you update.\n• All rules together get a time limit of 40 milliseconds per link, so a bad rule can never freeze the phone.\n• Nested wrapper links are opened up to 3 levels deep.</string>
     <string name="help_redir_update_title">Update and restore</string>
-    <string name="help_redir_update_body">The update button fetches rules from GhostShare and ClearURLs and adds only the new ones. The restore button brings back the default rules and removes the ones you added.</string>
+    <string name="help_redir_update_body">The update button fetches rules from GhostShare, ClearURLs, and any custom sources you add, appending only new rules (built-in sources cannot be edited or deleted; custom sources can be edited, deleted, and reordered). The restore button brings back the default rules and removes custom ones.</string>
+    <string name="fmt_selected_count">%1$d selected</string>
+    <string name="cd_select_all">Select all</string>
+    <string name="cd_deselect_all">Clear selection</string>
+    <string name="cd_pin">Pin</string>
+    <string name="cd_unpin">Unpin</string>
+    <string name="label_pinned">Pinned</string>
+    <string name="title_delete_selected">Delete selected parameters?</string>
+    <string name="msg_delete_selected">Remove %1$d selected parameters from the list?</string>
+    <string name="btn_delete">Delete</string>
+    <string name="msg_pinned_count">%1$d pinned</string>
+    <string name="msg_unpinned_count">%1$d unpinned</string>
+    <string name="msg_deleted_count">%1$d removed</string>
+    <string name="title_app_updates">App Updates</string>
+    <string name="label_installed_version">Installed</string>
+    <string name="label_latest_version">Latest</string>
+    <string name="status_update_checking">Checking GitHub for updates…</string>
+    <string name="status_update_available">New update available!</string>
+    <string name="status_update_up_to_date">You’re on the latest version</string>
+    <string name="status_update_error">Could not check for updates. Check your connection and try again.</string>
+    <string name="label_release_notes">What’s new</string>
+    <string name="btn_check_updates">Check for updates</string>
+    <string name="btn_view_download_update">View &amp; Download Update</string>
+    <string name="title_delete_selected_items">Delete selected items?</string>
+    <string name="msg_delete_selected_items">Remove %1$d selected items from the list?</string>
+    <string name="cd_edit">Edit</string>
+    <string name="title_edit_parameter">Edit parameter</string>
+    <string name="title_edit_domain">Edit exception</string>
+    <string name="title_edit_redirect_rule">Edit redirect rule</string>
+    <string name="title_edit_source">Edit source</string>
+    <string name="title_resolve_short_links">Resolve Instagram /share/ links</string>
+    <string name="desc_resolve_short_links">Follows Instagram /share/ short links over HTTPS (no cookies) to strip hidden trackers; uses network</string>
+    <string name="title_clean_shared_links">Clean links in shared text</string>
+    <string name="desc_clean_shared_links">Strips tracking parameters from links sent through the Android Share Sheet</string>
+    <string name="label_short_link_resolved">short share link resolved</string>
 </resources>
