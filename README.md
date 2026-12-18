@@ -2,64 +2,88 @@
   <img src="Logo/logo.png" width="128" alt="GhostShare Logo" />
 </p>
 
+<h1 align="center">GhostShare</h1>
+
 <p align="center">
-  <b>👻 GhostShare</b><br />
-  <strong>System-level privacy shield that strips tracking parameters from copied links in real-time.</strong>
+  <strong>System-level LSPosed module that removes tracking parameters from URLs in real time.</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android%209%2B-brightgreen?style=flat-square" alt="Android" />
-  <img src="https://img.shields.io/badge/Framework-LSPosed-blue?style=flat-square" alt="LSPosed" />
-  <img src="https://img.shields.io/badge/UI-Material%203%20Dynamic%20Colors-purple?style=flat-square" alt="Material 3" />
-  <img src="https://img.shields.io/badge/License-GPLv3-orange?style=flat-square" alt="License" />
+  <a href="https://github.com/BS1388/GhostShare/releases/latest"><img src="https://img.shields.io/github/v/release/BS1388/GhostShare?label=Version&color=0A66C2&style=flat-square" alt="Latest Release" /></a>
+  <img src="https://img.shields.io/badge/Platform-Android%209%2B-3DDC84?style=flat-square" alt="Android 9+" />
+  <img src="https://img.shields.io/badge/API-libxposed%20102-4285F4?style=flat-square" alt="libxposed API 102" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-F57C00?style=flat-square" alt="GPLv3 License" /></a>
 </p>
 
----
+## Overview
 
-**✨ Overview**
+**GhostShare** (`io.github.bs1388.ghostshare`) is an LSPosed privacy module that runs directly inside `system_server`. Rather than running a persistent background service or accessibility listener, it intercepts link operations at the system level and strips tracking, referral, and affiliate parameters while preserving functional query parameters.
 
-**GhostShare** is an ultra-lightweight, battery-friendly LSPosed module hooked directly into `system_server`. It automatically monitors clipboard operations and cleans telemetry, affiliate, and analytical tracking tags from URLs without breaking essential parameters or requiring root background services.
+## How It Works
 
-**🚀 Key Features**
+### 1. Clipboard Interception
+GhostShare hooks `ClipboardService` (`setPrimaryClip` variants) inside `system_server`:
+- Clips that do not contain a URL are bypassed immediately on a fast path.
+- Text, HTML, and `http`/`https` URI items in the `ClipData` are sanitized before being committed to the system clipboard.
+- Re-entrancy is isolated with `ThreadLocal` guards, and restored clips are tagged with an internal bypass flag so tapping **Undo** restores the exact original link without re-cleaning.
+- When enabled, a silent 5-second notification allows restoring the original link with one tap.
 
-* **Zero Overhead ($O(N)$ fast-path):** Bypasses non-URL clips instantly; zero battery drain.
-* **Deep System Hook:** Runs securely inside `system_server` with zero memory leaks (`ThreadLocal` sanitation).
-* **Silent & Non-intrusive:** 5-second silent notification with an instant **Undo** button.
-* **Preserves Media States:** Retains crucial parameters like YouTube timestamps (`t=`, `start=`) and playlist indexes.
-* **Material You (Dynamic Colors):** Follows system palette, dark/light themes, and edge-to-edge aesthetics.
-* **Per-app settings:** *Enable per-app* cleans links only for the apps you choose, *Bypass Mode* never touches links copied from the apps you choose.
-* **My Parameters:** the tracking-parameter list is data, not code. See, add and remove parameters (a trailing `*` matches a prefix) or restore the defaults.
-* **Excluded websites:** links from the websites you add (subdomains included) are never changed.
-* **Update lists:** an update button in My Parameters and Excluded websites fetches the latest lists from GhostShare, AdGuard and ClearURLs, or from a link you add yourself (parameters you removed stay removed). Sources can be reordered, and the order is remembered. The network is used only when you tap a source.
-* **Site rules:** per-website rules to always keep or additionally remove specific parameters (for example keep `t` on one site, or remove `foo` on another). Rules cover the site and its subdomains, and a keep rule always wins.
-* **Link test:** paste a link inside the app to see the cleaned result and exactly which parameters were removed, using your current settings.
-* **Quick Settings tile:** add the Quick Restore Notification tile to your Quick Settings panel to turn the 5-second restore notification on or off without opening the app.
-* **JSON backup:** export and import your parameters and exceptions through the system file picker, with overwrite or merge on import.
-* **Redirect links:** unwraps wrapper links (`l.facebook.com`, `google.com/url`, `youtube.com/redirect`, `out.reddit.com`, ...) to the real destination.
-* **Live changes:** every change is applied immediately, no reboot needed (after the first reboot that loads the updated module).
+### 2. Share Sheet Interception (Optional, Off by Default)
+GhostShare hooks activity-start entry points (`ActivityTaskManagerService` / `ActivityManagerService`) inside `system_server`:
+- When the toggle is off, calls proceed immediately without inspection.
+- When enabled, `ACTION_SEND`, `ACTION_SEND_MULTIPLE`, and `ACTION_CHOOSER` intents are inspected before delivery to the receiving app.
+- URLs inside `EXTRA_TEXT`, `EXTRA_HTML_TEXT`, `ClipData`, and nested `EXTRA_INTENT` (with a recursion depth limit) are cleaned without altering media streams or custom `Parcelable` extras.
 
-**🌐 Supported Platforms**
+### 3. Instagram `/share/` Resolution (Optional, Off by Default)
+Instagram `/share/` links hide tracking parameters behind server-side redirects:
+- When enabled and a clipboard entry contains an `instagram.com/share/` URL, resolution runs asynchronously on a dedicated background thread so the clipboard is never blocked.
+- The resolver sends a cookie-free `HTTPS` `HEAD` request with strict connect/read timeouts, a hop cap, and an `instagram.com` domain allowlist. If redirected to a login page, the destination is extracted from the `next` parameter.
+- A monotonic sequence counter and clipboard comparison ensure that a resolved link never overwrites a newer copy or an undone clip, and the original link remains available for Undo.
 
-* **Instagram:** every query parameter is removed, except the functional ones (`img_index`, `story_media_id`, `next`, `q`)
-* **YouTube & YouTube Music:** `si`, `feature`, timestamp preserved
-* **X (Twitter):** `s`, `t`, `ref_src`
-* **TikTok & Google Analytics:** `_r`, `_t`, `gclid`, `fbclid`
-* **Reddit & Pinterest**
-* **Spotify & SoundCloud**
+## Cleaning & Rule Priority Logic
 
-**📥 Installation**
+Every URL passes through a deterministic pipeline in strict priority order:
 
-1. Install an LSPosed-compatible framework that supports the modern libxposed API (API 101 or newer), such as [LSPosed](https://github.com/LSPosed/LSPosed).
-2. Download and install the latest `GhostShare.apk` from [Releases](https://github.com/BS1388/GhostShare/releases).
-3. Enable **GhostShare** in LSPosed Manager (Scope: `System Framework` only).
-4. Reboot your phone or soft-restart the framework.
+1. **App Scope:** Checks the calling package against *Per-App Mode* (clean only selected apps) and *Bypass Mode* (never clean selected apps).
+2. **Exception Domains:** If the URL's host matches an excluded domain or any of its subdomains, the link is left untouched across clipboard cleaning, redirect unwrapping, short-link resolution, and share interception.
+3. **Redirect Unwrapping:** If enabled, matching wrapper URLs (such as `l.facebook.com`, `google.com/url`, `youtube.com/redirect`, `out.reddit.com`) are unwrapped using regular expressions (up to 3 nested levels within a 40 ms total time budget) and the extracted destination is cleaned.
+4. **Site Rules:** Per-domain (and subdomain) **Always Keep** and **Also Remove** rules are evaluated next. **Always Keep** always takes precedence over **Also Remove** and the global parameter list. A lone `*` matches all parameters on that site.
+5. **Tracking Parameters:** Remaining query and fragment parameters (including nested URL values) are checked against the active parameter list (exact names and trailing-`*` prefix wildcards, backed by [`Parameters/Parameters`](Parameters/Parameters)). Functional parameters (such as YouTube `v`, `t`, `start`, `list`, `index` and Reddit `context`) are protected, and any default parameter deleted by the user stays suppressed even after online list updates.
 
----
+## Capabilities
 
-**📄 License**
+- **Rule Management:** Add, edit, pin, and bulk-manage parameters, exception domains, site rules, and redirect regex rules.
+- **Online Rule Sources:** Fetch rules on demand from built-in sources (GhostShare, AdGuard, ClearURLs) or custom URLs; network access occurs only when triggered by the user (or when short-link resolution is enabled).
+- **Link Tester:** Preview the exact cleaned output, removed parameters, unwrapped redirects, and short-link resolution using the active configuration.
+- **JSON Backup & Restore:** Export and import configuration via the system file picker in Overwrite or Merge mode.
+- **Quick Settings Tile:** Toggle the 5-second restore notification directly from Android Quick Settings.
+- **Localization & Updates:** Full Persian and English interface with an in-app GitHub Releases version check.
 
-Copyright (C) 2026 [BS1388](https://github.com/BS1388). Licensed under the GNU GPLv3.
+## Requirements & Installation
 
----
+### Requirements
+- **Android 9.0 (API 28)** or higher (`compileSdk` / `targetSdk` 35)
+- An LSPosed-compatible framework supporting **libxposed API 101–102** (such as [LSPosed](https://github.com/LSPosed/LSPosed))
 
-Developed by [BS1388](https://github.com/BS1388)
+### Installation
+1. Download and install the APK from the [latest release](https://github.com/BS1388/GhostShare/releases/latest).
+2. Enable **GhostShare** in **LSPosed Manager** with scope set to **System Framework (`system`)** only.
+3. Reboot once to load the module into `system_server`.
+
+## Building from Source
+
+Requires **JDK 17** and Android SDK 35. Automated builds are defined in [`.github/workflows/build.yml`](.github/workflows/build.yml).
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+The release APK is written to:
+
+```text
+app/build/outputs/apk/release/app-release.apk
+```
+
+## License
+
+Copyright (C) 2026 [BS1388](https://github.com/BS1388). Licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for details.
