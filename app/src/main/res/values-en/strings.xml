@@ -69,6 +69,8 @@
     <string name="title_section_links">Links</string>
     <string name="title_redirect">Resolve redirect links</string>
     <string name="desc_redirect">Replaces wrapper links such as l.facebook.com or google.com/url with the real destination.</string>
+    <string name="title_resolve_short_links">Resolve short share links</string>
+    <string name="desc_resolve_short_links">Turns links like instagram.com/share/… into the real post link, whose tracking ID is in the path itself. Uses one network request per link; the clipboard is updated a moment after copying.</string>
     <string name="title_section_data">Parameters &amp; exceptions</string>
     <string name="title_my_parameters">My Parameters</string>
     <string name="desc_my_parameters">View, add or remove the tracking parameters that get cleaned</string>
@@ -190,6 +192,10 @@
     <string name="msg_test_excluded">This website is in the excluded list, so the link stays as it is</string>
     <string name="msg_test_nothing">Nothing to remove: this link has no tracking parameters</string>
     <string name="label_redirect_replaced">Redirect link replaced with the real destination</string>
+    <string name="label_short_link_resolved">Short share link resolved to the real post link</string>
+    <string name="msg_test_resolving">Resolving short link…</string>
+    <string name="msg_test_resolve_failed">The short link could not be resolved (no connection, or the link is invalid or expired).</string>
+    <string name="msg_test_short_link_off">This is a short share link. Turn on Resolve short share links (in Resolve redirect links) to clean it.</string>
     <string name="label_url_fragment">URL fragment (#...)</string>
     <string name="cd_paste">Paste</string>
     <string name="cd_clear">Clear</string>

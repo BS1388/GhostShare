@@ -65,6 +65,7 @@ object SettingsStore {
             .putString(Constants.PREF_EXCEPTION_DOMAINS, GhostConfig.joinList(updated.exceptionDomains))
             .putString(Constants.PREF_SITE_RULES, GhostConfig.joinSiteRules(updated.siteRules))
             .putString(Constants.PREF_REDIRECT_RULES, GhostConfig.joinRedirectRules(updated.redirectRules))
+            .putBoolean(Constants.PREF_RESOLVE_SHORT_LINKS, updated.resolveShortLinks)
             .remove(Constants.PREF_USER_EXCEPTIONS)
             .remove("exception_params")
             .apply()

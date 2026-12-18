@@ -149,7 +149,7 @@ object UrlCleaner {
         }
     }
 
-    private fun isExcepted(url: String): Boolean {
+    fun isExcepted(url: String): Boolean {
         val domains = exceptionDomains
         if (domains.isEmpty()) return false
         val host = (try { Uri.parse(url).host?.lowercase() } catch (_: Throwable) { null }) ?: return false

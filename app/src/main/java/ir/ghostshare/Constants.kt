@@ -14,6 +14,7 @@ object Constants {
     const val PREF_EXCEPTION_DOMAINS = "exception_domains"
     const val PREF_SITE_RULES = "site_rules"
     const val PREF_REDIRECT_RULES = "redirect_rules"
+    const val PREF_RESOLVE_SHORT_LINKS = "resolve_short_links"
     const val EXTRA_CONFIG = "config"
     const val GLOBAL_SETTING_KEY = "ghostshare_config"
     const val PREF_DEFAULTS_VERSION = "defaults_version"
