@@ -58,3 +58,8 @@
 ^https?://redirect\.viglink\.com/.*?u=([^&]+)
 ^https?://duckduckgo\.com/l/.*?uddg=([^&]+)
 ^https?://(?:[a-z0-9.-]*\.)?linkedin\.com/(?:redir/redirect|safety/go)/?\?(?:url=|[^#]*?&url=)(https?(?::|%3[Aa])(?:/|%2[Ff]){2}[^&#]+)
+^https?://(?:[a-z0-9-]+\.)*?site2\.com.*?\?.*=(.*)
+^https?://(?:[a-z0-9-]+\.)*?site\.com.*?\?to=([^&]*)
+^https?://(?:[a-z0-9-]+\.)*?site3\.com.*?\?r=([^&]*)
+^https?://kevinroebert\.gitlab\.io/ClearUrls/void/index\.html\?url=([^&]*)
+^https?://test\.clearurls\.xyz/void/index\.html\?url=([^&]*)
