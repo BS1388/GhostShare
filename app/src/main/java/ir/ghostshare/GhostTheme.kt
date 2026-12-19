@@ -1,8 +1,8 @@
 package ir.ghostshare
 
-import android.os.Build
 import android.text.TextUtils
 import android.view.View
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -14,26 +14,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.style.TextDirection
 
 @Immutable
 data class GhostStatusColors(
@@ -49,93 +47,157 @@ data class GhostStatusColors(
 )
 
 private val LightStatusColors = GhostStatusColors(
-    activeContainer = Color(0xFFC5F7D7),
-    onActiveContainer = Color(0xFF002110),
-    activeAccent = Color(0xFF0E7A42),
-    warningContainer = Color(0xFFFFE18C),
-    onWarningContainer = Color(0xFF281900),
-    warningAccent = Color(0xFF8C5B00),
-    inactiveContainer = Color(0xFFFFDAD6),
-    onInactiveContainer = Color(0xFF410002),
-    inactiveAccent = Color(0xFFBA1A1A)
+    activeContainer = Color(0xFFD2F4E5),
+    onActiveContainer = Color(0xFF042C1D),
+    activeAccent = Color(0xFF188F63),
+    warningContainer = Color(0xFFFCEFC7),
+    onWarningContainer = Color(0xFF2F2100),
+    warningAccent = Color(0xFF9A6700),
+    inactiveContainer = Color(0xFFFDE4E6),
+    onInactiveContainer = Color(0xFF4A090F),
+    inactiveAccent = Color(0xFFB53640)
 )
 
 private val DarkStatusColors = GhostStatusColors(
-    activeContainer = Color(0xFF0C4A2A),
-    onActiveContainer = Color(0xFFBDF5D0),
-    activeAccent = Color(0xFF5CE094),
-    warningContainer = Color(0xFF563D00),
-    onWarningContainer = Color(0xFFFFE18C),
+    activeContainer = Color(0xFF0E2D22),
+    onActiveContainer = Color(0xFF96DEC1),
+    activeAccent = Color(0xFF24B882),
+    warningContainer = Color(0xFF33270D),
+    onWarningContainer = Color(0xFFFFE082),
     warningAccent = Color(0xFFFFC247),
-    inactiveContainer = Color(0xFF690005),
-    onInactiveContainer = Color(0xFFFFDAD6),
-    inactiveAccent = Color(0xFFFF897D)
+    inactiveContainer = Color(0xFF2F1417),
+    onInactiveContainer = Color(0xFFF2C0C4),
+    inactiveAccent = Color(0xFFD95862)
 )
 
 val LocalGhostStatusColors = staticCompositionLocalOf { LightStatusColors }
 
 private val ExpressiveLightColors = lightColorScheme(
-    primary = Color(0xFF4355B9),
+    primary = Color(0xFF0B8F63),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDEE1FF),
-    onPrimaryContainer = Color(0xFF00105C),
-    secondary = Color(0xFF006A6A),
+    primaryContainer = Color(0xFFCDEFE1),
+    onPrimaryContainer = Color(0xFF042C1D),
+    secondary = Color(0xFF475A69),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFF9CF1F0),
-    onSecondaryContainer = Color(0xFF002020),
-    tertiary = Color(0xFF7B4E7F),
+    secondaryContainer = Color(0xFFDCE5EC),
+    onSecondaryContainer = Color(0xFF14222C),
+    tertiary = Color(0xFF1C7C85),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFD6FE),
-    onTertiaryContainer = Color(0xFF310937),
-    error = Color(0xFFBA1A1A),
+    tertiaryContainer = Color(0xFFCEE9EC),
+    onTertiaryContainer = Color(0xFF082A2E),
+    error = Color(0xFFB8323E),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD6),
+    errorContainer = Color(0xFFFDE2E2),
     onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFF9F8FF),
-    onBackground = Color(0xFF1A1B23),
-    surface = Color(0xFFF9F8FF),
-    onSurface = Color(0xFF1A1B23),
-    surfaceVariant = Color(0xFFE3E1EC),
-    onSurfaceVariant = Color(0xFF45464F),
+    background = Color(0xFFF5F8FA),
+    onBackground = Color(0xFF10171D),
+    surface = Color(0xFFF5F8FA),
+    onSurface = Color(0xFF10171D),
+    surfaceVariant = Color(0xFFDDE5EB),
+    onSurfaceVariant = Color(0xFF4E5E6A),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF3F2FA),
-    surfaceContainer = Color(0xFFEDECF5),
-    surfaceContainerHigh = Color(0xFFE7E6F0),
-    surfaceContainerHighest = Color(0xFFE1E0EB),
-    outline = Color(0xFF767680),
-    outlineVariant = Color(0xFFC6C5D0)
+    surfaceContainerLow = Color(0xFFEFF3F6),
+    surfaceContainer = Color(0xFFE8EEF2),
+    surfaceContainerHigh = Color(0xFFE1E8ED),
+    surfaceContainerHighest = Color(0xFFD9E2E8),
+    outline = Color(0xFF7A8A96),
+    outlineVariant = Color(0xFFC7D2DA)
 )
 
 private val ExpressiveDarkColors = darkColorScheme(
-    primary = Color(0xFFBAC3FF),
-    onPrimary = Color(0xFF0B2089),
-    primaryContainer = Color(0xFF293CA0),
-    onPrimaryContainer = Color(0xFFDEE1FF),
-    secondary = Color(0xFF80D5D4),
-    onSecondary = Color(0xFF003737),
-    secondaryContainer = Color(0xFF004F4F),
-    onSecondaryContainer = Color(0xFF9CF1F0),
-    tertiary = Color(0xFFEBB5ED),
-    onTertiary = Color(0xFF49204E),
-    tertiaryContainer = Color(0xFF613766),
-    onTertiaryContainer = Color(0xFFFFD6FE),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF11121A),
-    onBackground = Color(0xFFE4E4EE),
-    surface = Color(0xFF11121A),
-    onSurface = Color(0xFFE4E4EE),
-    surfaceVariant = Color(0xFF45464F),
-    onSurfaceVariant = Color(0xFFC6C5D0),
-    surfaceContainerLowest = Color(0xFF0C0D14),
-    surfaceContainerLow = Color(0xFF1A1B23),
-    surfaceContainer = Color(0xFF1F2029),
-    surfaceContainerHigh = Color(0xFF292A34),
-    surfaceContainerHighest = Color(0xFF34353F),
-    outline = Color(0xFF90909A),
-    outlineVariant = Color(0xFF45464F)
+    primary = Color(0xFF34BD8B),
+    onPrimary = Color(0xFF06291D),
+    primaryContainer = Color(0xFF1B3B31),
+    onPrimaryContainer = Color(0xFF96DEC1),
+    secondary = Color(0xFF9DB0BE),
+    onSecondary = Color(0xFF17242E),
+    secondaryContainer = Color(0xFF24313B),
+    onSecondaryContainer = Color(0xFFD6E2EB),
+    tertiary = Color(0xFF73C7CE),
+    onTertiary = Color(0xFF0B282C),
+    tertiaryContainer = Color(0xFF1C363B),
+    onTertiaryContainer = Color(0xFFBDEAEF),
+    error = Color(0xFFDC5B63),
+    onError = Color(0xFF3D080D),
+    errorContainer = Color(0xFF2F1417),
+    onErrorContainer = Color(0xFFF2C0C4),
+    background = Color(0xFF0D1114),
+    onBackground = Color(0xFFEDF2F5),
+    surface = Color(0xFF0D1114),
+    onSurface = Color(0xFFEDF2F5),
+    surfaceVariant = Color(0xFF222B32),
+    onSurfaceVariant = Color(0xFF97A6B2),
+    surfaceContainerLowest = Color(0xFF0A0D10),
+    surfaceContainerLow = Color(0xFF12171B),
+    surfaceContainer = Color(0xFF171D22),
+    surfaceContainerHigh = Color(0xFF1E262C),
+    surfaceContainerHighest = Color(0xFF263038),
+    outline = Color(0xFF4A5863),
+    outlineVariant = Color(0xFF2B363F)
+)
+
+private val ExpressiveLightDisconnectedColors = lightColorScheme(
+    primary = Color(0xFFB8323E),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFDE0E3),
+    onPrimaryContainer = Color(0xFF3F060D),
+    secondary = Color(0xFF564A4F),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE5DCE0),
+    onSecondaryContainer = Color(0xFF21171A),
+    tertiary = Color(0xFFA6414B),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF7DCE0),
+    onTertiaryContainer = Color(0xFF380A10),
+    error = Color(0xFFB8323E),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFDE2E2),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFF5F8FA),
+    onBackground = Color(0xFF10171D),
+    surface = Color(0xFFF5F8FA),
+    onSurface = Color(0xFF10171D),
+    surfaceVariant = Color(0xFFDDE5EB),
+    onSurfaceVariant = Color(0xFF4E5E6A),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFEFF3F6),
+    surfaceContainer = Color(0xFFE8EEF2),
+    surfaceContainerHigh = Color(0xFFE1E8ED),
+    surfaceContainerHighest = Color(0xFFD9E2E8),
+    outline = Color(0xFF7A8A96),
+    outlineVariant = Color(0xFFC7D2DA)
+)
+
+private val ExpressiveDarkDisconnectedColors = darkColorScheme(
+    primary = Color(0xFFDC5B63),
+    onPrimary = Color(0xFF38070B),
+    primaryContainer = Color(0xFF3A191D),
+    onPrimaryContainer = Color(0xFFF2C0C4),
+    secondary = Color(0xFF9DB0BE),
+    onSecondary = Color(0xFF17242E),
+    secondaryContainer = Color(0xFF24313B),
+    onSecondaryContainer = Color(0xFFD6E2EB),
+    tertiary = Color(0xFFD88A90),
+    onTertiary = Color(0xFF380A0E),
+    tertiaryContainer = Color(0xFF361B1F),
+    onTertiaryContainer = Color(0xFFF8CFD2),
+    error = Color(0xFFDC5B63),
+    onError = Color(0xFF3D080D),
+    errorContainer = Color(0xFF2F1417),
+    onErrorContainer = Color(0xFFF2C0C4),
+    background = Color(0xFF0D1114),
+    onBackground = Color(0xFFEDF2F5),
+    surface = Color(0xFF0D1114),
+    onSurface = Color(0xFFEDF2F5),
+    surfaceVariant = Color(0xFF222B32),
+    onSurfaceVariant = Color(0xFF97A6B2),
+    surfaceContainerLowest = Color(0xFF0A0D10),
+    surfaceContainerLow = Color(0xFF12171B),
+    surfaceContainer = Color(0xFF171D22),
+    surfaceContainerHigh = Color(0xFF1E262C),
+    surfaceContainerHighest = Color(0xFF263038),
+    outline = Color(0xFF4A5863),
+    outlineVariant = Color(0xFF2B363F)
 )
 
 val ExpressiveShapes = Shapes(
@@ -301,20 +363,50 @@ object GhostMotion {
     )
 }
 
-@Composable
-private fun expressiveColorScheme(darkTheme: Boolean): ColorScheme {
-    val context = LocalContext.current
-    return remember(context, darkTheme) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else {
-            if (darkTheme) ExpressiveDarkColors else ExpressiveLightColors
-        }
+private fun expressiveColorScheme(darkTheme: Boolean, isConnected: Boolean): ColorScheme =
+    when {
+        darkTheme && isConnected -> ExpressiveDarkColors
+        darkTheme -> ExpressiveDarkDisconnectedColors
+        isConnected -> ExpressiveLightColors
+        else -> ExpressiveLightDisconnectedColors
     }
+
+@Composable
+private fun animatedColorScheme(target: ColorScheme): ColorScheme {
+    val spec = GhostMotion.ColorSpring
+    val primary by animateColorAsState(target.primary, spec, label = "cs-primary")
+    val onPrimary by animateColorAsState(target.onPrimary, spec, label = "cs-onPrimary")
+    val primaryContainer by animateColorAsState(target.primaryContainer, spec, label = "cs-primaryContainer")
+    val onPrimaryContainer by animateColorAsState(target.onPrimaryContainer, spec, label = "cs-onPrimaryContainer")
+    val secondary by animateColorAsState(target.secondary, spec, label = "cs-secondary")
+    val onSecondary by animateColorAsState(target.onSecondary, spec, label = "cs-onSecondary")
+    val secondaryContainer by animateColorAsState(target.secondaryContainer, spec, label = "cs-secondaryContainer")
+    val onSecondaryContainer by animateColorAsState(target.onSecondaryContainer, spec, label = "cs-onSecondaryContainer")
+    val tertiary by animateColorAsState(target.tertiary, spec, label = "cs-tertiary")
+    val onTertiary by animateColorAsState(target.onTertiary, spec, label = "cs-onTertiary")
+    val tertiaryContainer by animateColorAsState(target.tertiaryContainer, spec, label = "cs-tertiaryContainer")
+    val onTertiaryContainer by animateColorAsState(target.onTertiaryContainer, spec, label = "cs-onTertiaryContainer")
+    return target.copy(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        secondary = secondary,
+        onSecondary = onSecondary,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = onSecondaryContainer,
+        tertiary = tertiary,
+        onTertiary = onTertiary,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer
+    )
 }
 
 @Composable
-fun GhostTheme(content: @Composable () -> Unit) {
+fun GhostTheme(
+    isConnected: Boolean = true,
+    content: @Composable () -> Unit
+) {
     val context = LocalContext.current
     val darkTheme = isSystemInDarkTheme()
     val locale = context.resources.configuration.locales[0]
@@ -322,13 +414,14 @@ fun GhostTheme(content: @Composable () -> Unit) {
     val direction = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     val statusColors = if (darkTheme) DarkStatusColors else LightStatusColors
     val typography = if (isRtl) RtlTypography else LtrTypography
+    val scheme = animatedColorScheme(expressiveColorScheme(darkTheme, isConnected))
 
     CompositionLocalProvider(
         LocalLayoutDirection provides direction,
         LocalGhostStatusColors provides statusColors
     ) {
         MaterialTheme(
-            colorScheme = expressiveColorScheme(darkTheme),
+            colorScheme = scheme,
             shapes = ExpressiveShapes,
             typography = typography,
             content = content

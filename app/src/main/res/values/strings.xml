@@ -15,8 +15,8 @@
 
     <string name="title_section_community">Source Code &amp; Community</string>
 
-    <string name="status_active">System Framework (LSPosed): Active</string>
-    <string name="status_inactive">System Framework (LSPosed): Inactive</string>
+    <string name="status_active">Connected</string>
+    <string name="status_inactive">Not connected</string>
     <string name="status_needs_reboot">Module active (Reboot to inject globally)</string>
     <string name="status_checking">Checking status...</string>
 

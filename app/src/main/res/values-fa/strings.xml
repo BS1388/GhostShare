@@ -15,8 +15,8 @@
 
     <string name="title_section_community">سورس‌کد و مشارکت</string>
 
-    <string name="status_active">چارچوب سیستم (&#x2066;LSPosed&#x2069;) : فعال</string>
-    <string name="status_inactive">چارچوب سیستم (&#x2066;LSPosed&#x2069;) : غیرفعال</string>
+    <string name="status_active">اتصال برقرار است</string>
+    <string name="status_inactive">اتصال برقرار نیست</string>
     <string name="status_needs_reboot">ماژول فعال است (جهت تزریق سراسری ری‌استارت کنید)</string>
     <string name="status_checking">در حال بررسی وضعیت...</string>
 

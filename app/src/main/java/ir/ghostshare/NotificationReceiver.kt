@@ -110,7 +110,7 @@ class NotificationReceiver : BroadcastReceiver() {
                     .setContentTitle(localizedCtx.getString(R.string.notif_title))
                     .setContentText(contentText)
                     .setSmallIcon(R.drawable.ic_notification_ghost)
-                    .setColor(0xFF00629E.toInt())
+                    .setColor(0xFF0B8F63.toInt())
                     .setPriority(Notification.PRIORITY_LOW)
                     .setSound(null)
                     .setVibrate(null)

@@ -20,9 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 enum class SettingsScreen {
     HOME,
@@ -72,8 +72,9 @@ class SettingsActivity : ComponentActivity() {
             SettingsScreen.HOME
         }
         UiUtils.setupSystemBars(this)
+        val isConnected = intent.getBooleanExtra(EXTRA_IS_CONNECTED, false)
         setContent {
-            GhostTheme {
+            GhostTheme(isConnected = isConnected) {
                 SettingsApp(startScreen = startScreen, onExit = { finish() })
             }
         }
@@ -86,6 +87,7 @@ class SettingsActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_START_SCREEN = "start_screen"
+        const val EXTRA_IS_CONNECTED = "is_connected"
     }
 }
 

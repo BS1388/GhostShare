@@ -21,7 +21,6 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -85,12 +84,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
@@ -189,7 +193,7 @@ open class MainActivity : AppCompatActivity() {
         UiUtils.setupSystemBars(this)
 
         setContent {
-            GhostTheme {
+            GhostTheme(isConnected = statusState == StatusState.ACTIVE) {
                 HomeDashboardScreen(
                     status = statusState,
                     checkingStatus = isCheckingInProgress,
@@ -239,7 +243,7 @@ open class MainActivity : AppCompatActivity() {
                     onOpenSiteRules = { openSettingsScreen(SettingsScreen.SITE_RULES) },
                     onOpenRedirectRules = { openSettingsScreen(SettingsScreen.REDIRECT_RULES) },
                     onOpenAdvancedSettings = {
-                        startActivity(Intent(this, SettingsActivity::class.java))
+                        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_IS_CONNECTED, statusState == StatusState.ACTIVE))
                     },
                     onOpenGitHub = { openGitHubRepository() }
                 )
@@ -504,6 +508,7 @@ open class MainActivity : AppCompatActivity() {
         startActivity(
             Intent(this, SettingsActivity::class.java)
                 .putExtra(SettingsActivity.EXTRA_START_SCREEN, target.name)
+                .putExtra(SettingsActivity.EXTRA_IS_CONNECTED, statusState == StatusState.ACTIVE)
         )
     }
 
@@ -714,10 +719,10 @@ private fun HomeDashboardScreen(
                     icon = R.drawable.ic_search,
                     title = stringResource(R.string.title_link_test),
                     subtitle = stringResource(R.string.desc_link_test),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    iconBg = MaterialTheme.colorScheme.primary,
-                    iconTint = MaterialTheme.colorScheme.onPrimary,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    iconBg = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                     onClick = {
                         view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                         onOpenLinkTest()
@@ -730,10 +735,10 @@ private fun HomeDashboardScreen(
                     icon = R.drawable.ic_tune,
                     title = stringResource(R.string.title_advanced_settings),
                     subtitle = stringResource(R.string.desc_advanced_settings),
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    iconBg = MaterialTheme.colorScheme.tertiary,
-                    iconTint = MaterialTheme.colorScheme.onTertiary,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    iconBg = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                     onClick = {
                         view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                         onOpenAdvancedSettings()
@@ -754,8 +759,8 @@ private fun HomeDashboardScreen(
                             onNotificationToggle(checked)
                         },
                         position = ExpressiveGroupPosition.SINGLE,
-                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer
+                        iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -837,7 +842,6 @@ private fun ExpressiveStatusPill(
     status: MainActivity.StatusState,
     checking: Boolean,
     containerColor: Color,
-    onContainerColor: Color,
     accentColor: Color,
     onClick: () -> Unit
 ) {
@@ -860,12 +864,18 @@ private fun ExpressiveStatusPill(
         label = "pulse-progress"
     )
 
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (checking && !isActive) 0.78f else 0.62f,
+        animationSpec = GhostMotion.EffectsFloat,
+        label = "status-glow-alpha"
+    )
+
     Surface(
         shape = CircleShape,
         color = containerColor,
         modifier = Modifier
             .expressivePressScale(badgeInteraction, pressedScale = 0.96f)
-            .animateContentSize(animationSpec = GhostMotion.SpatialSize)
+            .clip(CircleShape)
     ) {
         Box(
             modifier = Modifier
@@ -880,39 +890,30 @@ private fun ExpressiveStatusPill(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Canvas(modifier = Modifier.size(16.dp)) {
+                Canvas(modifier = Modifier.size(18.dp)) {
                     val center = Offset(size.width / 2f, size.height / 2f)
-                    val baseR = 4.dp.toPx()
-                    if (isActive) {
-                        val p1 = pulseProgress.value
-                        drawCircle(
-                            color = accentColor.copy(alpha = (1f - p1) * 0.55f),
-                            radius = baseR + (baseR * 1.45f * p1),
-                            center = center
-                        )
-                        val p2 = (p1 + 0.5f) % 1f
-                        drawCircle(
-                            color = accentColor.copy(alpha = (1f - p2) * 0.40f),
-                            radius = baseR + (baseR * 1.45f * p2),
-                            center = center
-                        )
-                    }
+                    val breathe = 0.78f + 0.22f * sin(pulseProgress.value * 2.0 * PI).toFloat()
+                    val outerR = size.minDimension * 0.48f * breathe
                     drawCircle(
-                        color = accentColor,
-                        radius = baseR,
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                accentColor.copy(alpha = glowAlpha),
+                                accentColor.copy(alpha = glowAlpha * 0.42f),
+                                Color.Transparent
+                            ),
+                            center = center,
+                            radius = outerR
+                        ),
+                        radius = outerR,
                         center = center
                     )
                 }
                 Spacer(Modifier.width(8.dp))
 
                 Text(
-                    text = if (checking && !isActive) {
-                        stringResource(R.string.status_checking)
-                    } else {
-                        stringResource(statusTextRes)
-                    },
+                    text = stringResource(statusTextRes),
                     style = MaterialTheme.typography.labelLarge,
-                    color = onContainerColor,
+                    color = accentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -944,11 +945,6 @@ private fun ExpressiveHeroCard(
         MainActivity.StatusState.NEEDS_REBOOT -> statusColors.warningContainer
         MainActivity.StatusState.INACTIVE -> statusColors.inactiveContainer
     }
-    val targetOnContainer = when (status) {
-        MainActivity.StatusState.ACTIVE -> statusColors.onActiveContainer
-        MainActivity.StatusState.NEEDS_REBOOT -> statusColors.onWarningContainer
-        MainActivity.StatusState.INACTIVE -> statusColors.onInactiveContainer
-    }
     val targetAccent = when (status) {
         MainActivity.StatusState.ACTIVE -> statusColors.activeAccent
         MainActivity.StatusState.NEEDS_REBOOT -> statusColors.warningAccent
@@ -956,7 +952,6 @@ private fun ExpressiveHeroCard(
     }
 
     val containerColor by animateColorAsState(targetContainer, GhostMotion.ColorSpring, label = "hero-bg")
-    val onContainerColor by animateColorAsState(targetOnContainer, GhostMotion.ColorSpring, label = "hero-fg")
     val accentColor by animateColorAsState(targetAccent, GhostMotion.ColorSpring, label = "hero-accent")
 
     val logoInfinite = rememberInfiniteTransition(label = "logo-ambient")
@@ -1017,10 +1012,10 @@ private fun ExpressiveHeroCard(
             ) {
 
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = containerColor,
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.White,
                     modifier = Modifier
-                        .size(82.dp)
+                        .size(76.dp)
                         .graphicsLayer {
                             val s = logoBreath.value * logoTapScale.value
                             scaleX = s
@@ -1028,21 +1023,68 @@ private fun ExpressiveHeroCard(
                             rotationZ = logoTapTilt.value
                         }
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_launcher),
-                            contentDescription = stringResource(R.string.app_name),
-                            modifier = Modifier.size(54.dp)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
 
                 Spacer(Modifier.height(16.dp))
 
+                val appName = stringResource(R.string.app_name)
+                val isDarkTitle = isSystemInDarkTheme()
+                val ghostColor = if (isDarkTitle) Color.White else MaterialTheme.colorScheme.onSurface
+                val targetShareColor = if (status == MainActivity.StatusState.ACTIVE) {
+                    if (isDarkTitle) Color(0xFF1FB87F) else Color(0xFF188F63)
+                } else {
+                    if (isDarkTitle) Color(0xFFD44852) else Color(0xFFB53640)
+                }
+                val shareColor by animateColorAsState(
+                    targetValue = targetShareColor,
+                    animationSpec = GhostMotion.ColorSpring,
+                    label = "title-share-color"
+                )
+                val shareGlowBase = if (status == MainActivity.StatusState.ACTIVE) {
+                    Color(0xFF1FB87F)
+                } else {
+                    Color(0xFFD44852)
+                }
+                val shareGlowColor by animateColorAsState(
+                    targetValue = shareGlowBase.copy(alpha = if (isDarkTitle) 0.32f else 0.22f),
+                    animationSpec = GhostMotion.ColorSpring,
+                    label = "title-share-glow"
+                )
+                val styledTitle = if (appName.endsWith("Share", ignoreCase = true)) {
+                    val splitIndex = appName.length - 5
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = ghostColor)) {
+                            append(appName.substring(0, splitIndex))
+                        }
+                        withStyle(
+                            SpanStyle(
+                                color = shareColor,
+                                shadow = Shadow(
+                                    color = shareGlowColor,
+                                    offset = Offset.Zero,
+                                    blurRadius = 10f
+                                )
+                            )
+                        ) {
+                            append(appName.substring(splitIndex))
+                        }
+                    }
+                } else {
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = ghostColor)) {
+                            append(appName)
+                        }
+                    }
+                }
                 Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = styledTitle,
+                    style = MaterialTheme.typography.headlineLarge
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -1057,7 +1099,6 @@ private fun ExpressiveHeroCard(
                     status = status,
                     checking = checking,
                     containerColor = containerColor,
-                    onContainerColor = onContainerColor,
                     accentColor = accentColor,
                     onClick = onStatusClick
                 )
@@ -1104,16 +1145,17 @@ private fun HeroStatPill(
     val pressed by interactionSource.collectIsPressedAsState()
     val isDark = isSystemInDarkTheme()
     val corner by animateDpAsState(
-        targetValue = if (pressed) 13.dp else 20.dp,
+        targetValue = if (pressed) 16.dp else 20.dp,
         animationSpec = GhostMotion.SpatialDp,
         label = "stat-pill-corner"
     )
     val softWhiteWashAlpha = animateFloatAsState(
-        targetValue = if (pressed) (if (isDark) 0.18f else 0.55f) else 0f,
+        targetValue = if (pressed) (if (isDark) 0.10f else 0.35f) else 0f,
         animationSpec = GhostMotion.EffectsFloat,
         label = "stat-pill-wash"
     )
     val morphShape = RoundedCornerShape(corner)
+    val baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val valueColor = MaterialTheme.colorScheme.primary
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -1121,9 +1163,10 @@ private fun HeroStatPill(
         onClick = onClick,
         interactionSource = interactionSource,
         shape = morphShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-        contentColor = Color.White,
-        modifier = modifier.expressivePressScale(interactionSource, pressedScale = 0.94f)
+        color = baseColor,
+        contentColor = valueColor,
+        modifier = modifier
+            .expressivePressScale(interactionSource, pressedScale = 0.95f)
     ) {
         Box(
             modifier = Modifier
@@ -1138,7 +1181,7 @@ private fun HeroStatPill(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                    .padding(horizontal = 10.dp, vertical = 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -1169,7 +1212,8 @@ private fun ExpressiveBentoActionCard(
     iconBg: Color,
     iconTint: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconShape: Shape = RoundedCornerShape(16.dp)
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -1202,10 +1246,10 @@ private fun ExpressiveBentoActionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = iconShape,
                     color = iconBg,
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .graphicsLayer { rotationZ = iconTilt.value }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1300,7 +1344,8 @@ private fun ExpressiveGitHubCard(onClick: () -> Unit) {
         }
     }
 }
-private val UpdateAlertRed = Color(0xFFE53935)
+private val UpdateAlertRed = Color(0xFFCF3A42)
+private val UpdateOkGreen = Color(0xFF1FB87F)
 
 @Composable
 private fun ExpressiveVersionPill(
@@ -1311,7 +1356,7 @@ private fun ExpressiveVersionPill(
     val interactionSource = remember { MutableInteractionSource() }
     val normalized = remember(installedVersion) { UpdateChecker.normalizeVersion(installedVersion) }
     val displayText = if (normalized.isNotEmpty() && normalized != "—") "v$normalized" else installedVersion
-    val normalDotColor = MaterialTheme.colorScheme.primary
+    val normalDotColor = UpdateOkGreen
 
     Surface(
         shape = CircleShape,

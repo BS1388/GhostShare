@@ -73,7 +73,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,13 +100,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.ui.text.style.TextDirection
 
 fun Modifier.expressiveEntrance(
     index: Int,
@@ -607,6 +606,9 @@ fun ExpressiveActionCard(
     position: ExpressiveGroupPosition = ExpressiveGroupPosition.SINGLE,
     iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     iconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    active: Boolean = false,
+    activeIconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    activeIconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -617,6 +619,16 @@ fun ExpressiveActionCard(
         targetValue = if (pressed) (if (isRtl) -6f else 6f) else 0f,
         animationSpec = GhostMotion.SpatialPlayfulFloat,
         label = "chevron-nudge"
+    )
+    val animatedIconBg by animateColorAsState(
+        targetValue = if (active) activeIconContainerColor else iconContainerColor,
+        animationSpec = GhostMotion.ColorSpring,
+        label = "action-icon-bg"
+    )
+    val animatedIconTint by animateColorAsState(
+        targetValue = if (active) activeIconTint else iconTint,
+        animationSpec = GhostMotion.ColorSpring,
+        label = "action-icon-tint"
     )
 
     Surface(
@@ -636,8 +648,8 @@ fun ExpressiveActionCard(
         ) {
             ExpressiveIconTile(
                 icon = icon,
-                containerColor = iconContainerColor,
-                iconTint = iconTint
+                containerColor = animatedIconBg,
+                iconTint = animatedIconTint
             )
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {

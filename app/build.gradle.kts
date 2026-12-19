@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.bs1388.ghostshare"
         minSdk = 28
         targetSdk = 35
-        versionCode = 170
-        versionName = "1.7.0"
+        versionCode = 175
+        versionName = "1.7.5"
     }
 
     lint {

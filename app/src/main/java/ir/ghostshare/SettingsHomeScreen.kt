@@ -154,6 +154,8 @@ fun SettingsHomeScreen(
         config.effectiveParameters().size
     }
     val exceptionCount = config.exceptionDomains.size
+    val uniformIconBg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val uniformIconTint = MaterialTheme.colorScheme.onSurfaceVariant
 
     ScreenScaffold(
         title = stringResource(R.string.title_advanced_settings),
@@ -177,8 +179,8 @@ fun SettingsHomeScreen(
                         checked = config.perAppEnabled,
                         onCheckedChange = { on -> update { it.copy(perAppEnabled = on) } },
                         position = ExpressiveGroupPosition.TOP,
-                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
                         footer = {
                             ExpressiveValueFooterRow(
                                 title = stringResource(R.string.label_choose_apps),
@@ -195,8 +197,8 @@ fun SettingsHomeScreen(
                         checked = config.bypassEnabled,
                         onCheckedChange = { on -> update { it.copy(bypassEnabled = on) } },
                         position = ExpressiveGroupPosition.BOTTOM,
-                        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
                         footer = {
                             ExpressiveValueFooterRow(
                                 title = stringResource(R.string.label_choose_apps),
@@ -221,8 +223,9 @@ fun SettingsHomeScreen(
                             stringResource(R.string.tile_state_off)
                         },
                         position = ExpressiveGroupPosition.TOP,
-                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
+                        active = config.redirectUnwrap && config.redirectRules.isNotEmpty(),
                         onClick = { onNavigate(SettingsScreen.REDIRECT_RULES) }
                     )
                     Spacer(Modifier.height(3.dp))
@@ -233,8 +236,8 @@ fun SettingsHomeScreen(
                         checked = config.resolveShortLinks,
                         onCheckedChange = { on -> update { it.copy(resolveShortLinks = on) } },
                         position = ExpressiveGroupPosition.MIDDLE,
-                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint
                     )
                     Spacer(Modifier.height(3.dp))
                     ExpressiveSwitchCard(
@@ -244,8 +247,8 @@ fun SettingsHomeScreen(
                         checked = config.cleanSharedLinks,
                         onCheckedChange = { on -> update { it.copy(cleanSharedLinks = on) } },
                         position = ExpressiveGroupPosition.BOTTOM,
-                        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onTertiaryContainer
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint
                     )
                 }
             }
@@ -259,8 +262,9 @@ fun SettingsHomeScreen(
                         description = stringResource(R.string.desc_my_parameters),
                         value = parameterCount.toString(),
                         position = ExpressiveGroupPosition.TOP,
-                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
+                        active = parameterCount > 0,
                         onClick = { onNavigate(SettingsScreen.PARAMETERS) }
                     )
                     Spacer(Modifier.height(3.dp))
@@ -270,8 +274,9 @@ fun SettingsHomeScreen(
                         description = stringResource(R.string.desc_exceptions),
                         value = exceptionCount.toString(),
                         position = ExpressiveGroupPosition.MIDDLE,
-                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
+                        active = exceptionCount > 0,
                         onClick = { onNavigate(SettingsScreen.EXCEPTIONS) }
                     )
                     Spacer(Modifier.height(3.dp))
@@ -281,8 +286,9 @@ fun SettingsHomeScreen(
                         description = stringResource(R.string.desc_site_rules),
                         value = config.siteRules.size.toString(),
                         position = ExpressiveGroupPosition.BOTTOM,
-                        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
+                        active = config.siteRules.isNotEmpty(),
                         onClick = { onNavigate(SettingsScreen.SITE_RULES) }
                     )
                 }
@@ -296,8 +302,8 @@ fun SettingsHomeScreen(
                         title = stringResource(R.string.title_export_json),
                         description = stringResource(R.string.desc_export_json),
                         position = ExpressiveGroupPosition.TOP,
-                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
                         onClick = { exportLauncher.launch("ghostshare-settings.json") }
                     )
                     Spacer(Modifier.height(3.dp))
@@ -306,8 +312,8 @@ fun SettingsHomeScreen(
                         title = stringResource(R.string.title_import_json),
                         description = stringResource(R.string.desc_import_json),
                         position = ExpressiveGroupPosition.BOTTOM,
-                        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        iconContainerColor = uniformIconBg,
+                        iconTint = uniformIconTint,
                         onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
                     )
                 }
