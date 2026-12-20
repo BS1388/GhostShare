@@ -614,6 +614,10 @@ class HookEntry : XposedModule() {
         val extras = description?.extras
         val clipLabel = description?.label?.toString()
 
+        // Every write counts as a clipboard change, including restored/bypassed ones,
+        // so a pending short-link resolve never overwrites something written after it.
+        val seq = clipSequence.incrementAndGet()
+
         if (callingPackage == Constants.APP_PACKAGE ||
             clipLabel == Constants.LABEL_RESTORED_LINK ||
             extras?.getBoolean(Constants.EXTRA_BYPASS_CLEAN, false) == true) {
@@ -621,8 +625,6 @@ class HookEntry : XposedModule() {
             try { extras?.remove(Constants.EXTRA_BYPASS_CLEAN) } catch (_: Throwable) { description?.extras = null }
             return null
         }
-
-        val seq = clipSequence.incrementAndGet()
 
         val firstText = if (originalClip.itemCount > 0) originalClip.getItemAt(0)?.text?.toString() else null
         if (isRecentlyRestored(firstText)) {
@@ -698,15 +700,10 @@ class HookEntry : XposedModule() {
                     ensureSystemContext(thisObject)
                     val ctx = systemContext ?: getContextFromObject(thisObject) ?: return@post
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
-                    val currentClip = cm.primaryClip
-                    val currentText = if (currentClip != null && currentClip.itemCount > 0) {
-                        currentClip.getItemAt(0)?.text?.toString()
-                    } else {
-                        null
-                    }
-                    if (currentText != expectedClipText || clipSequence.get() != seq || !config.resolveShortLinks) {
-                        return@post
-                    }
+                    // Don't read the clipboard back here: system_server isn't the focused app, so
+                    // Android denies the read and the resolve would silently be dropped. Every
+                    // write goes through the setPrimaryClip hook and bumps clipSequence instead.
+                    if (clipSequence.get() != seq || !config.resolveShortLinks) return@post
 
                     val resolvedClip = ClipData.newPlainText("", report.resolvedText)
                     val bypassExtras = PersistableBundle().apply {
