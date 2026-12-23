@@ -271,4 +271,5 @@
     <string name="title_clean_shared_links">Clean links in shared text</string>
     <string name="desc_clean_shared_links">Strips tracking parameters from links sent through the Android Share Sheet</string>
     <string name="label_short_link_resolved">short share link resolved</string>
+    <string name="widget_notification_description">Toggle quick restore notification</string>
 </resources>
