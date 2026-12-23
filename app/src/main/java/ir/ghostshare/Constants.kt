@@ -29,6 +29,7 @@ object Constants {
     const val ACTION_CHECK_STATUS = "ir.ghostshare.ACTION_CHECK_STATUS"
 
     const val ACTION_SHOW_NOTIFICATION = "ir.ghostshare.ACTION_SHOW_NOTIFICATION"
+    const val ACTION_TOGGLE_NOTIFICATION = "ir.ghostshare.ACTION_TOGGLE_NOTIFICATION"
     const val EXTRA_CALLING_PACKAGE = "calling_package"
 
     const val ACTION_RESTORE_CLIPBOARD = "ir.ghostshare.ACTION_RESTORE_CLIPBOARD"

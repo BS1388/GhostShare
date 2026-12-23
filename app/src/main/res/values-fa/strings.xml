@@ -271,4 +271,5 @@
     <string name="title_clean_shared_links">پاک‌سازی لینک در متن‌های اشتراکی</string>
     <string name="desc_clean_shared_links">پارامترهای ردیابی لینک‌هایی را که از منوی اشتراک‌گذاری اندروید ارسال می‌شوند پاک می‌کند</string>
     <string name="label_short_link_resolved">لینک کوتاه باز شد</string>
+    <string name="widget_notification_description">روشن و خاموش کردن اعلان بازگردانی سریع</string>
 </resources>
