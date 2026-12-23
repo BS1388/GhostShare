@@ -26,7 +26,11 @@ import java.lang.reflect.Executable
 import java.lang.reflect.Member
 import java.lang.reflect.Modifier
 import java.util.Collections
-import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
@@ -37,6 +41,8 @@ class HookEntry : XposedModule() {
         private const val MAX_SHARE_INTENT_DEPTH = 4
         private const val SHARE_RESOLVE_TIMEOUT_MS = 2_500L
         private const val SHARE_RESOLVE_CACHE_SIZE = 16
+        private const val SHARE_RESOLVE_MAX_THREADS = 2
+        private const val SHARE_RESOLVE_FAILURE_TTL_MS = 30_000L
 
         @Volatile
         private var systemContext: Context? = null
@@ -71,19 +77,36 @@ class HookEntry : XposedModule() {
         private val isProcessing = ThreadLocal<Boolean>()
         private val isProcessingShare = ThreadLocal<Boolean>()
 
+        /**
+         * At most [SHARE_RESOLVE_MAX_THREADS] lookups run at once and nothing is queued: when both
+         * workers are busy (e.g. stuck on a slow network) new lookups are skipped, not stacked.
+         * A timed-out lookup can't be interrupted reliably, so it keeps its worker until its own
+         * connect/read timeouts end it.
+         */
         private val shareResolveExecutor by lazy {
-            Executors.newCachedThreadPool { r ->
-                Thread(r, "ghostshare-share-resolve").apply { isDaemon = true }
-            }
+            ThreadPoolExecutor(
+                0, SHARE_RESOLVE_MAX_THREADS, 30L, TimeUnit.SECONDS, SynchronousQueue<Runnable>()
+            ) { r -> Thread(r, "ghostshare-share-resolve").apply { isDaemon = true } }
         }
 
-        /** Recently resolved share texts, so EXTRA_TEXT, ClipData and nested intents cost one lookup. */
-        private val shareResolveCache: MutableMap<String, String> = Collections.synchronizedMap(
-            object : LinkedHashMap<String, String>(SHARE_RESOLVE_CACHE_SIZE, 0.75f, true) {
-                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) =
+        private fun <V> lruMap(): MutableMap<String, V> = Collections.synchronizedMap(
+            object : LinkedHashMap<String, V>(SHARE_RESOLVE_CACHE_SIZE, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) =
                     size > SHARE_RESOLVE_CACHE_SIZE
             }
         )
+
+        /** Resolved share texts, so EXTRA_TEXT, ClipData and nested intents cost one lookup. */
+        private val shareResolveCache: MutableMap<String, String> = lruMap()
+
+        /** Texts whose lookup recently failed or timed out, with the time until which they're skipped. */
+        private val shareResolveFailures: MutableMap<String, Long> = lruMap()
+
+        /** Lookups still running, so a repeat of the same text waits on it instead of starting another. */
+        private val shareResolveInFlight: MutableMap<String, Future<String?>> = lruMap()
+
+        /** One deadline for the whole activity start being handled on this thread. */
+        private val shareResolveDeadline = ThreadLocal<Long>()
 
         @Volatile
         private var mainHandler: Handler? = null
@@ -412,11 +435,13 @@ class HookEntry : XposedModule() {
             var replacement: Array<Any?>? = null
             try {
                 isProcessingShare.set(true)
+                shareResolveDeadline.set(SystemClock.elapsedRealtime() + SHARE_RESOLVE_TIMEOUT_MS)
                 replacement = handleActivityStart(chain)
             } catch (t: Throwable) {
                 logE("Error inside activity start share hook: ${t.message}")
             } finally {
                 isProcessingShare.remove()
+                shareResolveDeadline.remove()
             }
             if (replacement != null) chain.proceed(replacement) else chain.proceed()
         }
@@ -605,29 +630,69 @@ class HookEntry : XposedModule() {
 
     /**
      * Resolves Instagram /share/ links in shared text before the share goes through.
-     * Runs on a worker thread and waits at most [SHARE_RESOLVE_TIMEOUT_MS]; on timeout or
-     * failure the text is shared as is (still cleaned of normal tracking parameters).
+     *
+     * All lookups for one activity start share a single deadline ([SHARE_RESOLVE_TIMEOUT_MS] in
+     * total), failed or timed-out texts are skipped for [SHARE_RESOLVE_FAILURE_TTL_MS], and a text
+     * that is already being looked up is waited on rather than looked up again. On failure the
+     * text is shared as is (still cleaned of normal tracking parameters).
      */
     private fun resolveShortLinksBlocking(text: String): String? {
         if (!config.resolveShortLinks || !ShortLinkResolver.containsShortShareLink(text)) return null
         shareResolveCache[text]?.let { return it }
-        val exceptions = config.exceptionDomains
-        val future = try {
-            shareResolveExecutor.submit<String?> {
-                ShortLinkResolver.resolveText(text, exceptions)?.resolvedText
-            }
-        } catch (_: Throwable) {
-            return null
+
+        val now = SystemClock.elapsedRealtime()
+        val failedUntil = shareResolveFailures[text]
+        if (failedUntil != null) {
+            if (now < failedUntil) return null
+            shareResolveFailures.remove(text)
         }
+
+        val remaining = (shareResolveDeadline.get() ?: (now + SHARE_RESOLVE_TIMEOUT_MS)) - now
+        if (remaining <= 0) return null
+
+        val future = shareResolveInFlight[text] ?: submitShareResolve(text) ?: return null
         return try {
-            future.get(SHARE_RESOLVE_TIMEOUT_MS, TimeUnit.MILLISECONDS)?.also {
-                shareResolveCache[text] = it
+            future.get(remaining, TimeUnit.MILLISECONDS)?.also {
                 logI("Resolved short share link in shared text (system_server)")
             }
         } catch (_: Throwable) {
-            future.cancel(true)
+            markShareResolveFailed(text)
             logI("Short share link could not be resolved in time, sharing it cleaned only")
             null
+        }
+    }
+
+    private fun submitShareResolve(text: String): Future<String?>? {
+        val exceptions = config.exceptionDomains
+        val task = FutureTask<String?> {
+            try {
+                val resolved = ShortLinkResolver.resolveText(text, exceptions)?.resolvedText
+                if (resolved != null) {
+                    shareResolveCache[text] = resolved
+                    shareResolveFailures.remove(text)
+                } else {
+                    markShareResolveFailed(text)
+                }
+                resolved
+            } finally {
+                shareResolveInFlight.remove(text)
+            }
+        }
+        // Registered before it starts, so it can't finish first and leave a stale entry behind.
+        shareResolveInFlight[text] = task
+        return try {
+            shareResolveExecutor.execute(task)
+            task
+        } catch (t: Throwable) {
+            shareResolveInFlight.remove(text)
+            if (t is RejectedExecutionException) logI("Short link lookups busy, sharing link cleaned only")
+            null
+        }
+    }
+
+    private fun markShareResolveFailed(text: String) {
+        if (!shareResolveCache.containsKey(text)) {
+            shareResolveFailures[text] = SystemClock.elapsedRealtime() + SHARE_RESOLVE_FAILURE_TTL_MS
         }
     }
 
