@@ -17,6 +17,7 @@
 -keep class ir.ghostshare.SettingsActivity { *; }
 -keep class ir.ghostshare.NotificationReceiver { *; }
 -keep class ir.ghostshare.RestoreTileService { *; }
+-keep class ir.ghostshare.NotificationWidgetProvider { *; }
 
 -keep class * implements io.github.libxposed.api.XposedInterface$Hooker { *; }
 -keep class * extends io.github.libxposed.api.XposedModule { *; }
