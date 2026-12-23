@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -14,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.service.quicksettings.TileService
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -316,6 +318,7 @@ open class MainActivity : AppCompatActivity() {
 
         LocaleHelper.setLanguage(this, targetLang)
         currentLanguage = targetLang
+        NotificationWidgetProvider.updateAll(this)
 
         val targetCtx = LocaleHelper.getLocalizedContext(this, targetLang)
         Toast.makeText(this, targetCtx.getString(R.string.msg_lang_changed), Toast.LENGTH_SHORT).show()
@@ -451,6 +454,14 @@ open class MainActivity : AppCompatActivity() {
         notificationEnabled = enabled
         saveNotificationPreference(enabled)
         notifySystemServer(enabled)
+        NotificationWidgetProvider.updateAll(this)
+        try {
+            TileService.requestListeningState(
+                this,
+                ComponentName(this, RestoreTileService::class.java)
+            )
+        } catch (_: Throwable) {
+        }
 
         if (showToast) {
             val msgRes = if (enabled) R.string.msg_notif_enabled else R.string.msg_notif_disabled
