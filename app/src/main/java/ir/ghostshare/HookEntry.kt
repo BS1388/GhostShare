@@ -26,6 +26,12 @@ import java.lang.reflect.Executable
 import java.lang.reflect.Member
 import java.lang.reflect.Modifier
 import java.util.Collections
+import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 class HookEntry : XposedModule() {
@@ -33,6 +39,10 @@ class HookEntry : XposedModule() {
     companion object {
         private const val TAG = "GhostShare"
         private const val MAX_SHARE_INTENT_DEPTH = 4
+        private const val SHARE_RESOLVE_TIMEOUT_MS = 2_500L
+        private const val SHARE_RESOLVE_CACHE_SIZE = 16
+        private const val SHARE_RESOLVE_MAX_THREADS = 2
+        private const val SHARE_RESOLVE_FAILURE_TTL_MS = 30_000L
 
         @Volatile
         private var systemContext: Context? = null
@@ -66,6 +76,37 @@ class HookEntry : XposedModule() {
 
         private val isProcessing = ThreadLocal<Boolean>()
         private val isProcessingShare = ThreadLocal<Boolean>()
+
+        /**
+         * At most [SHARE_RESOLVE_MAX_THREADS] lookups run at once and nothing is queued: when both
+         * workers are busy (e.g. stuck on a slow network) new lookups are skipped, not stacked.
+         * A timed-out lookup can't be interrupted reliably, so it keeps its worker until its own
+         * connect/read timeouts end it.
+         */
+        private val shareResolveExecutor by lazy {
+            ThreadPoolExecutor(
+                0, SHARE_RESOLVE_MAX_THREADS, 30L, TimeUnit.SECONDS, SynchronousQueue<Runnable>()
+            ) { r -> Thread(r, "ghostshare-share-resolve").apply { isDaemon = true } }
+        }
+
+        private fun <V> lruMap(): MutableMap<String, V> = Collections.synchronizedMap(
+            object : LinkedHashMap<String, V>(SHARE_RESOLVE_CACHE_SIZE, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) =
+                    size > SHARE_RESOLVE_CACHE_SIZE
+            }
+        )
+
+        /** Resolved share texts, so EXTRA_TEXT, ClipData and nested intents cost one lookup. */
+        private val shareResolveCache: MutableMap<String, String> = lruMap()
+
+        /** Texts whose lookup recently failed or timed out, with the time until which they're skipped. */
+        private val shareResolveFailures: MutableMap<String, Long> = lruMap()
+
+        /** Lookups still running, so a repeat of the same text waits on it instead of starting another. */
+        private val shareResolveInFlight: MutableMap<String, Future<String?>> = lruMap()
+
+        /** One deadline for the whole activity start being handled on this thread. */
+        private val shareResolveDeadline = ThreadLocal<Long>()
 
         @Volatile
         private var mainHandler: Handler? = null
@@ -394,11 +435,13 @@ class HookEntry : XposedModule() {
             var replacement: Array<Any?>? = null
             try {
                 isProcessingShare.set(true)
+                shareResolveDeadline.set(SystemClock.elapsedRealtime() + SHARE_RESOLVE_TIMEOUT_MS)
                 replacement = handleActivityStart(chain)
             } catch (t: Throwable) {
                 logE("Error inside activity start share hook: ${t.message}")
             } finally {
                 isProcessingShare.remove()
+                shareResolveDeadline.remove()
             }
             if (replacement != null) chain.proceed(replacement) else chain.proceed()
         }
@@ -517,7 +560,7 @@ class HookEntry : XposedModule() {
         }
         val textString = textCharSeq?.toString()
         if (!textString.isNullOrEmpty()) {
-            val cleanedText = UrlCleaner.clean(textString)
+            val cleanedText = cleanSharedText(textString)
             if (cleanedText != null && cleanedText != textString) {
                 try {
                     ensureCopy().putExtra(Intent.EXTRA_TEXT, cleanedText)
@@ -545,15 +588,112 @@ class HookEntry : XposedModule() {
             null
         }
         if (clip != null) {
-            val cleanedClip = cleanClipData(clip)
-            if (cleanedClip != null) {
+            val cleanedClip = cleanClipData(clip)?.newClip
+            val finalClip = resolveClipShortLinks(cleanedClip ?: clip) ?: cleanedClip
+            if (finalClip != null) {
                 try {
-                    ensureCopy().clipData = cleanedClip.newClip
+                    ensureCopy().clipData = finalClip
                 } catch (_: Throwable) {}
             }
         }
 
         return copy
+    }
+
+    /** Cleans shared text and, if enabled, resolves Instagram /share/ links in it. Null if unchanged. */
+    private fun cleanSharedText(text: String): String? {
+        val cleaned = UrlCleaner.clean(text) ?: text
+        val result = resolveShortLinksBlocking(cleaned) ?: cleaned
+        return if (result != text) result else null
+    }
+
+    private fun resolveClipShortLinks(clip: ClipData): ClipData? {
+        if (!config.resolveShortLinks || clip.itemCount <= 0) return null
+        var changed = false
+        val items = ArrayList<ClipData.Item>(clip.itemCount)
+        for (i in 0 until clip.itemCount) {
+            val item = clip.getItemAt(i) ?: continue
+            val text = item.text?.toString()
+            val resolved = if (text.isNullOrEmpty()) null else resolveShortLinksBlocking(text)
+            if (resolved != null && resolved != text) {
+                changed = true
+                items.add(ClipData.Item(resolved, item.htmlText, item.intent, item.uri))
+            } else {
+                items.add(item)
+            }
+        }
+        if (!changed || items.isEmpty()) return null
+        val result = ClipData(clip.description, items[0])
+        for (i in 1 until items.size) result.addItem(items[i])
+        return result
+    }
+
+    /**
+     * Resolves Instagram /share/ links in shared text before the share goes through.
+     *
+     * All lookups for one activity start share a single deadline ([SHARE_RESOLVE_TIMEOUT_MS] in
+     * total), failed or timed-out texts are skipped for [SHARE_RESOLVE_FAILURE_TTL_MS], and a text
+     * that is already being looked up is waited on rather than looked up again. On failure the
+     * text is shared as is (still cleaned of normal tracking parameters).
+     */
+    private fun resolveShortLinksBlocking(text: String): String? {
+        if (!config.resolveShortLinks || !ShortLinkResolver.containsShortShareLink(text)) return null
+        shareResolveCache[text]?.let { return it }
+
+        val now = SystemClock.elapsedRealtime()
+        val failedUntil = shareResolveFailures[text]
+        if (failedUntil != null) {
+            if (now < failedUntil) return null
+            shareResolveFailures.remove(text)
+        }
+
+        val remaining = (shareResolveDeadline.get() ?: (now + SHARE_RESOLVE_TIMEOUT_MS)) - now
+        if (remaining <= 0) return null
+
+        val future = shareResolveInFlight[text] ?: submitShareResolve(text) ?: return null
+        return try {
+            future.get(remaining, TimeUnit.MILLISECONDS)?.also {
+                logI("Resolved short share link in shared text (system_server)")
+            }
+        } catch (_: Throwable) {
+            markShareResolveFailed(text)
+            logI("Short share link could not be resolved in time, sharing it cleaned only")
+            null
+        }
+    }
+
+    private fun submitShareResolve(text: String): Future<String?>? {
+        val exceptions = config.exceptionDomains
+        val task = FutureTask<String?> {
+            try {
+                val resolved = ShortLinkResolver.resolveText(text, exceptions)?.resolvedText
+                if (resolved != null) {
+                    shareResolveCache[text] = resolved
+                    shareResolveFailures.remove(text)
+                } else {
+                    markShareResolveFailed(text)
+                }
+                resolved
+            } finally {
+                shareResolveInFlight.remove(text)
+            }
+        }
+        // Registered before it starts, so it can't finish first and leave a stale entry behind.
+        shareResolveInFlight[text] = task
+        return try {
+            shareResolveExecutor.execute(task)
+            task
+        } catch (t: Throwable) {
+            shareResolveInFlight.remove(text)
+            if (t is RejectedExecutionException) logI("Short link lookups busy, sharing link cleaned only")
+            null
+        }
+    }
+
+    private fun markShareResolveFailed(text: String) {
+        if (!shareResolveCache.containsKey(text)) {
+            shareResolveFailures[text] = SystemClock.elapsedRealtime() + SHARE_RESOLVE_FAILURE_TTL_MS
+        }
     }
 
     private fun hookClipboardMethods(clazz: Class<*>) {
@@ -614,6 +754,10 @@ class HookEntry : XposedModule() {
         val extras = description?.extras
         val clipLabel = description?.label?.toString()
 
+        // Every write counts as a clipboard change, including restored/bypassed ones,
+        // so a pending short-link resolve never overwrites something written after it.
+        val seq = clipSequence.incrementAndGet()
+
         if (callingPackage == Constants.APP_PACKAGE ||
             clipLabel == Constants.LABEL_RESTORED_LINK ||
             extras?.getBoolean(Constants.EXTRA_BYPASS_CLEAN, false) == true) {
@@ -621,8 +765,6 @@ class HookEntry : XposedModule() {
             try { extras?.remove(Constants.EXTRA_BYPASS_CLEAN) } catch (_: Throwable) { description?.extras = null }
             return null
         }
-
-        val seq = clipSequence.incrementAndGet()
 
         val firstText = if (originalClip.itemCount > 0) originalClip.getItemAt(0)?.text?.toString() else null
         if (isRecentlyRestored(firstText)) {
@@ -698,15 +840,10 @@ class HookEntry : XposedModule() {
                     ensureSystemContext(thisObject)
                     val ctx = systemContext ?: getContextFromObject(thisObject) ?: return@post
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
-                    val currentClip = cm.primaryClip
-                    val currentText = if (currentClip != null && currentClip.itemCount > 0) {
-                        currentClip.getItemAt(0)?.text?.toString()
-                    } else {
-                        null
-                    }
-                    if (currentText != expectedClipText || clipSequence.get() != seq || !config.resolveShortLinks) {
-                        return@post
-                    }
+                    // Don't read the clipboard back here: system_server isn't the focused app, so
+                    // Android denies the read and the resolve would silently be dropped. Every
+                    // write goes through the setPrimaryClip hook and bumps clipSequence instead.
+                    if (clipSequence.get() != seq || !config.resolveShortLinks) return@post
 
                     val resolvedClip = ClipData.newPlainText("", report.resolvedText)
                     val bypassExtras = PersistableBundle().apply {
