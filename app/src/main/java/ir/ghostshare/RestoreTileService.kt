@@ -33,6 +33,7 @@ class RestoreTileService : TileService() {
             .apply()
         SettingsStore.broadcast(this, next)
         refresh()
+        NotificationWidgetProvider.updateAll(this)
     }
 
     private fun isEnabled(): Boolean =
